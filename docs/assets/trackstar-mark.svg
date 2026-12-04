@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-labelledby="title desc">
+ <title id="title">Trackstar</title>
+ <desc id="desc">Three tilted stadium tracks in orange, pink and lilac.</desc>
+ <g transform="rotate(-30 50 50)" stroke-width="6.5">
+  <rect x="3.25" y="18.25" width="93.5" height="63.5" rx="31.75" stroke="#FF743E"/>
+  <rect x="13.75" y="28.75" width="72.5" height="42.5" rx="21.25" stroke="#FFAACE"/>
+  <rect x="24.25" y="39.25" width="51.5" height="21.5" rx="10.75" stroke="#C9A4FA"/>
+ </g>
+</svg>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trackstar — Give your Mac a day job.</title>
+  <meta name="description" content="A compact, self-hosted GitHub Actions runner for Intel and Apple Silicon Macs. Fresh Linux VMs for every job, powered by Lima.">
+  <meta name="theme-color" content="#25131e">
+  <meta property="og:title" content="Trackstar — Give your Mac a day job.">
+  <meta property="og:description" content="Your next GitHub Actions runner is already on your desk. Fresh Linux VMs on Intel and Apple Silicon Macs.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://joojo7.github.io/Trackstar/">
+  <link rel="canonical" href="https://joojo7.github.io/Trackstar/">
+  <link rel="icon" href="./assets/trackstar-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+<div id="trackstar">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="product">
+    <header class="navigation">
+      <a class="brand" href="./" aria-label="Trackstar home"><img src="./assets/trackstar-mark.svg" width="44" height="44" alt=""><span>trackstar</span></a>
+      <nav class="nav-links" aria-label="Main navigation"><a href="#quickstart">Quickstart</a><a href="https://github.com/Joojo7/Trackstar#commands">Docs</a><a class="github" href="https://github.com/Joojo7/Trackstar">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="eyebrow">The self-hosted running club</div>
+        <h1 class="headline" id="hero-heading">Give your<br>Mac a <em>day job.</em></h1>
+        <p class="hero-description">Your next GitHub Actions runner is already on your desk. A compact tool for fresh Linux VMs on Intel and Apple Silicon Macs.</p>
+        <div class="actions"><a class="primary" href="#quickstart">Let’s run it</a><a href="https://github.com/Joojo7/Trackstar">Explore Trackstar</a></div>
+        <p class="hero-note">Your hardware. Your workflows. Your pace.</p>
+        <div class="hero-art" aria-hidden="true"><img src="./assets/trackstar-mark.svg" width="410" height="410" alt=""></div>
+      </section>
+      <div class="ribbon" aria-label="Compatibility"><span>INTEL + APPLE SILICON</span><span>FRESH VM / EVERY JOB</span><span>OPEN SOURCE / MIT</span></div>
+      <section class="run-loop" aria-label="How Trackstar works">
+        <article><h2>Warm up.</h2><p>Run setup on your Mac. Trackstar prepares the base VM and starts a background service.</p></article>
+        <article><h2>Go run.</h2><p>Point your workflow at Trackstar. A fresh Linux VM takes the job.</p></article>
+        <article><h2>Cool down.</h2><p>The VM is deleted when the job ends. Ready for the next lap.</p></article>
+      </section>
+      <section class="quickstart" id="quickstart" aria-labelledby="start-heading">
+        <div><div class="eyebrow">At the starting line</div><h2 id="start-heading">Your Mac is<br>on the team.</h2><p>macOS 13+ · curl + jq<br>About 40 GB of free space</p><p class="docs-link"><a href="https://github.com/Joojo7/Trackstar#setup">Read the full setup guide</a></p></div>
+        <div class="install-block">
+          <div class="code-box"><div class="code-label"><span>On your Mac</span><button type="button" data-copy="install-command" hidden>Copy</button></div><pre><code id="install-command">git clone https://github.com/Joojo7/Trackstar
+cd Trackstar &amp;&amp; ./trackstar setup</code></pre></div>
+          <div class="code-box"><div class="code-label"><span>In your workflow</span><button type="button" data-copy="workflow-command" hidden>Copy</button></div><pre><code id="workflow-command">runs-on: [self-hosted, trackstar]</code></pre></div>
+          <span class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+      <section class="details" aria-labelledby="defaults-heading">
+        <div><div class="eyebrow">Thoughtful defaults</div><h2 id="defaults-heading">A clean start.<br><em>Every time.</em></h2></div>
+        <div class="detail-list"><article><h3>Your Mac stays yours.</h3><p>No host folders mounted. Your GitHub token stays in the macOS keychain, outside job VMs.</p></article><article><h3>Bring your containers.</h3><p>Rootless Docker, Docker Compose and Testcontainers work inside jobs.</p></article><article><h3>Know your boundaries.</h3><p>Network rules restrict access to your host and private networks. Public repositories require explicit opt-in. <a href="https://github.com/Joojo7/Trackstar/blob/master/SECURITY.md">Read the security model.</a></p></article></div>
+      </section>
+      <aside class="project-note"><strong>Early project.</strong> GitHub API behavior is covered by mocked tests; live end-to-end GitHub verification is still pending. <a href="https://github.com/Joojo7/Trackstar#status">Project status</a></aside>
+    </main>
+    <footer class="footer"><span>Made for the Mac you already own.</span><div><a href="https://github.com/Joojo7/Trackstar/blob/master/CONTRIBUTING.md">Contribute</a><a href="https://github.com/Joojo7/Trackstar/blob/master/LICENSE">MIT license</a><a href="https://github.com/Joojo7/Trackstar">GitHub</a></div></footer>
+  </div>
+</div>
+</body>
+</html>

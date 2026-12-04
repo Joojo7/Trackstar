@@ -32,6 +32,8 @@ lib/doctor.sh        checks and the break-out test
 lib/commands.sh      user-facing commands
 templates/           the Lima template, rendered from your config
 test/                bats tests
+docs/                static GitHub Pages website and shared brand assets
+tools/build-brand.py regenerate the README banner from the bundled fonts
 ```
 
 ## Running the checks
@@ -50,3 +52,15 @@ private test repository, never against a public one.
 Keep them small and describe the behaviour change. CI runs shellcheck and the tests on GitHub-hosted runners only.
 This repository never uses a self-hosted runner for its own CI: it is public, and that would be the exact risk the
 project warns about.
+
+## Website and brand
+
+The website in `docs/` is plain HTML, CSS and a small copy-button script. Preview it with
+`python3 -m http.server 8000 --directory docs`, then open `http://localhost:8000`.
+The Pages workflow publishes `docs/` when those files change on `master`.
+
+The ring logo is `docs/assets/trackstar-mark.svg`. The README banner uses outlined lettering
+so GitHub renders Syne and Instrument Serif without relying on installed fonts.
+To regenerate it, install `fonttools` and `brotli` in a Python virtual environment, then run
+`python tools/build-brand.py`. The bundled website fonts include their SIL Open Font Licenses
+in `docs/assets/fonts/`. No build or package installation is needed to serve the site.
