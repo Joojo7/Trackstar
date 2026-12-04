@@ -1,0 +1,113 @@
+#!/usr/bin/env bats
+load helpers
+
+setup() { load_libs; SCOPE=repo; TARGET=acme/widgets; }
+
+@test "a public target is refused without the explicit flag" {
+  repo_is_public() { return 0; }
+  run safety_check_targets
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"PUBLIC"* ]]
+  [[ "$output" == *"--i-understand-public-repos"* ]]
+}
+
+@test "a public target is allowed with the flag, and the approval setting is checked" {
+  repo_is_public() { return 0; }
+  fork_approval_policy() { echo first_time_contributors; }
+  ALLOW_PUBLIC_REPOS=1
+  run safety_check_targets
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Require approval for all outside collaborators"* ]]
+}
+
+@test "with the flag and the strict approval policy, setup says the policy is good" {
+  repo_is_public() { return 0; }
+  fork_approval_policy() { echo all_external_contributors; }
+  ALLOW_PUBLIC_REPOS=1
+  run safety_check_targets
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Good: acme/widgets requires approval for all outside collaborators"* ]]
+}
+
+@test "a private target passes without noise" {
+  repo_is_public() { return 1; }
+  run safety_check_targets
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "an unreadable repository is not treated as private" {
+  repo_is_public() { return 2; }
+  run safety_check_targets
+  [ "$status" -ne 0 ]
+}
+
+@test "in org scope every watched repository is checked" {
+  SCOPE=org; TARGET=acme; POLL_REPOS="acme/a acme/b"
+  repo_is_public() { [ "$1" = acme/b ] && return 0; return 1; }
+  run safety_check_targets
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"acme/b is a PUBLIC"* ]]
+}
+
+@test "repo_is_public reads the private flag" {
+  gh_api() { echo '{"private": false}'; }
+  repo_is_public acme/x
+  gh_api() { echo '{"private": true}'; }
+  run repo_is_public acme/x
+  [ "$status" -eq 1 ]
+}
+
+@test "the launchd plist is valid and runs at background priority" {
+  command -v plutil >/dev/null || skip "plutil is macOS only"
+  service_render_plist >"$BATS_TEST_TMPDIR/p.plist"
+  plutil -lint "$BATS_TEST_TMPDIR/p.plist"
+  grep -q "com.trackstar.runner" "$BATS_TEST_TMPDIR/p.plist"
+  grep -q "<integer>10</integer>" "$BATS_TEST_TMPDIR/p.plist"
+  grep -q "<string>Background</string>" "$BATS_TEST_TMPDIR/p.plist"
+}
+
+@test "the plist never carries a token and names no other project" {
+  out="$(service_render_plist)"
+  [[ "$out" != *github_pat* ]]
+  [[ "$out" != *[Pp]itvolt* ]]
+}
+
+@test "backoff doubles from the poll interval and is capped" {
+  POLL_SECONDS=30
+  [ "$(backoff_seconds 0)" = 30 ]
+  [ "$(backoff_seconds 1)" = 60 ]
+  [ "$(backoff_seconds 2)" = 120 ]
+  [ "$(backoff_seconds 20)" = 300 ]
+}
+
+@test "alive_pids keeps only running processes" {
+  sleep 30 &
+  live=$!
+  result="$(alive_pids "999999 $live")"
+  kill "$live"
+  [ "$result" = "$live" ]
+}
+
+@test "log rotation copies and truncates once the log is large" {
+  TS_LOG_FILE="$BATS_TEST_TMPDIR/runner.log"
+  LOG_ROTATE_BYTES=100
+  head -c 500 /dev/zero | tr '\0' x >"$TS_LOG_FILE"
+  rotate_log
+  [ -s "$TS_LOG_FILE.1" ]
+  [ ! -s "$TS_LOG_FILE" ]
+}
+
+@test "the CLI prints its version and help, and fails on an unknown command" {
+  run "$ROOT/trackstar" version
+  [ "$status" -eq 0 ]
+  [[ "$output" == "trackstar "* ]]
+  run "$ROOT/trackstar" help
+  [[ "$output" == *"setup"* && "$output" == *"doctor"* ]]
+  run "$ROOT/trackstar" nonsense
+  [ "$status" -eq 2 ]
+}
+
+@test "no file mentions a project-specific name" {
+  ! grep -rIl -i "acme-project" "$ROOT" --exclude-dir=.git --exclude-dir=test
+}
