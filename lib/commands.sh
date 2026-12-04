@@ -56,7 +56,15 @@ cmd_setup() {
   [ -n "$scope" ] || scope="$(ask "Scope: 'repo' for one repository, 'org' for an organisation" "$SCOPE")"
   SCOPE="$scope"
   if [ -z "$target" ]; then
-    [ "$SCOPE" = org ] && target="$(ask "Organisation name" "$TARGET")" || target="$(ask "Repository (owner/name)" "$TARGET")"
+    if [ "$SCOPE" = org ]; then
+      target="$(ask "Organisation name" "$TARGET")"
+    else
+      target="$(ask "Repository as owner/name, for example octocat/hello" "$TARGET")"
+      while [ -t 0 ] && ! printf '%s' "$target" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; do
+        printf "That needs the owner too: owner/name (you typed '%s').\n" "$target" >&2
+        target="$(ask "Repository as owner/name" "")"
+      done
+    fi
   fi
   TARGET="$target"
   if [ "$SCOPE" = org ]; then
