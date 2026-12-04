@@ -54,7 +54,7 @@ ensure_dirs() {
 # Days since a path was last modified.
 age_days() {
   local mtime now
-  mtime="$(stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null)" || return 1
+  mtime="$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null)" || return 1
   now="$(date +%s)"
   printf '%s\n' $(((now - mtime) / 86400))
 }

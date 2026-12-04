@@ -113,5 +113,5 @@ setup() { load_libs; }
   config_load "$BATS_TEST_TMPDIR/out"
   [ "$TARGET" = acme/widgets ]
   [ "$CPUS" = 8 ]
-  [ "$(stat -f %Lp "$BATS_TEST_TMPDIR/out" 2>/dev/null || stat -c %a "$BATS_TEST_TMPDIR/out")" = 600 ]
+  [ "$(stat -c %a "$BATS_TEST_TMPDIR/out" 2>/dev/null || stat -f %Lp "$BATS_TEST_TMPDIR/out")" = 600 ]
 }

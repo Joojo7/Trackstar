@@ -1,0 +1,22 @@
+name: CI
+
+# GitHub-hosted runners only. This repository is public, so it must never use a
+# self-hosted runner for its own CI.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q shellcheck bats jq python3-yaml
+      - name: shellcheck
+        run: shellcheck -x trackstar lib/*.sh
+      - name: bats
+        run: bats test

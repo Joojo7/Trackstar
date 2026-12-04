@@ -8,7 +8,7 @@ MAX_BACKOFF_SECONDS=300
 rotate_log() {
   local size
   [ -f "$TS_LOG_FILE" ] || return 0
-  size="$(stat -f %z "$TS_LOG_FILE" 2>/dev/null || stat -c %s "$TS_LOG_FILE" 2>/dev/null || echo 0)"
+  size="$(stat -c %s "$TS_LOG_FILE" 2>/dev/null || stat -f %z "$TS_LOG_FILE" 2>/dev/null || echo 0)"
   [ "$size" -lt "$LOG_ROTATE_BYTES" ] && return 0
   cp "$TS_LOG_FILE" "$TS_LOG_FILE.1" && : >"$TS_LOG_FILE"
 }
