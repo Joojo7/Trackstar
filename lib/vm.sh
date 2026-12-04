@@ -104,7 +104,12 @@ vm_base_is_stale() {
   [ "$age" -ge "$REBUILD_DAYS" ]
 }
 
-vm_clone() { limactl_run clone "$(vm_base_name)" "$1" >/dev/null && limactl_run start --tty=false "$1" >/dev/null; }
+# Lima chatters on stderr when it starts a clone; show it only if something fails.
+vm_clone() {
+  local out
+  out="$(limactl_run clone "$(vm_base_name)" "$1" 2>&1)" || { printf '%s\n' "$out" >&2; return 1; }
+  out="$(limactl_run start --tty=false "$1" 2>&1)" || { printf '%s\n' "$out" >&2; return 1; }
+}
 
 # vm_run NAME: the encoded JIT config arrives on stdin and goes straight to the
 # runner inside the VM, so it is never on the host's command line.
