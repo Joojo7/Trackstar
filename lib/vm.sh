@@ -114,6 +114,8 @@ vm_clone() {
 # vm_run NAME: the encoded JIT config arrives on stdin and goes straight to the
 # runner inside the VM, so it is never on the host's command line.
 vm_run() {
+  # The single quotes are deliberate: $jit must expand inside the VM, not here.
+  # shellcheck disable=SC2016
   limactl_run shell "$1" sudo -u runner -H bash -c \
     'read -r jit; exec /home/runner/actions-runner/run.sh --jitconfig "$jit"'
 }
