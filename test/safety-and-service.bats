@@ -168,3 +168,16 @@ setup() { load_libs; SCOPE=repo; TARGET=acme/widgets; }
   off="$(NO_COLOR=1 script -q /dev/null env TERM=xterm NO_COLOR=1 "$TS_ROOT/trackstar" help | cat -v)"
   [[ "$off" != *'^[['* ]]
 }
+
+@test "status drops a problem once the service has recovered or restarted" {
+  TS_LOG_FILE="$BATS_TEST_TMPDIR/log"
+  printf '%s\n' "t could not read the job queue (HTTP 403); retrying" >"$TS_LOG_FILE"
+  run status_problems
+  [[ "$output" == *"job queue"* ]]
+  echo "t job queue readable again" >>"$TS_LOG_FILE"
+  run status_problems
+  [ -z "$output" ]
+  printf '%s\n' "t could not read the job queue (HTTP 403); retrying" "t trackstar 0.1.0 started (repo a/b, labels x, concurrency 1)" >"$TS_LOG_FILE"
+  run status_problems
+  [ -z "$output" ]
+}

@@ -81,6 +81,7 @@ supervisor_run() {
       sleep "$(backoff_seconds "$failures")"
       continue
     fi
+    [ "$failures" -eq 0 ] || log "job queue readable again"
     failures=0
     while [ "$running" -lt "$CONCURRENCY" ] && [ "$queued" -gt "$running" ]; do
       run_one_job &

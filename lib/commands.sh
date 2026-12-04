@@ -183,19 +183,26 @@ collapse_repeats() {
        $0 == last { n++; next } { flush(); last = $0; n = 1 } END { flush() }'
 }
 
-# Recent log lines that mean the service is not working, in plain words.
+# A problem is shown only while it is the latest word on the subject: a later "started" or
+# "readable again" line means it has cleared.
 status_problems() {
-  local tail_lines
+  local line perm=0 token=0 queue=0 base=0
   [ -f "$TS_LOG_FILE" ] || return 0
-  tail_lines="$(tail -n 30 "$TS_LOG_FILE")"
-  case "$tail_lines" in
-    *"Operation not permitted"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     macOS blocked the service from reading the program. Run './trackstar update'." ;;
-  esac
-  case "$tail_lines" in
-    *"rejected the token"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     GitHub rejected the token. Run './trackstar token rotate'." ;;
-    *"could not read the job queue"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     cannot read the job queue. Run './trackstar doctor'." ;;
-    *"base rebuild failed"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     the base VM rebuild failed. Run './trackstar rebuild'." ;;
-  esac
+  while IFS= read -r line; do
+    case "$line" in
+      *"Operation not permitted"*) perm=1 ;;
+      *"rejected the token"*) token=1 ;;
+      *"could not read the job queue"*) queue=1 ;;
+      *"base rebuild failed"*) base=1 ;;
+      *"readable again"*) queue=0; token=0 ;;
+      *" started ("*) perm=0; queue=0; token=0 ;;
+      *"base VM missing or older"*) base=0 ;;
+    esac
+  done <<<"$(tail -n 200 "$TS_LOG_FILE")"
+  [ "$perm" -eq 0 ] || info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     macOS blocked the service from reading the program. Run './trackstar update'."
+  [ "$token" -eq 0 ] || info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     GitHub rejected the token. Run './trackstar token rotate'."
+  [ "$queue" -eq 0 ] || info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     cannot read the job queue. Run './trackstar doctor'."
+  [ "$base" -eq 0 ] || info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     the base VM rebuild failed. Run './trackstar rebuild'."
 }
 
 cmd_logs() {
