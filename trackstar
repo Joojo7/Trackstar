@@ -24,6 +24,7 @@ main() {
     logs) cmd_logs "$@" ;;
     doctor) cmd_doctor "$@" ;;
     rebuild) cmd_rebuild ;;
+    cleanup) cmd_cleanup "$@" ;;
     pause) cmd_pause ;;
     resume) cmd_resume ;;
     token) cmd_token "$@" ;;

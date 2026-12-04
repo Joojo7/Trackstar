@@ -89,6 +89,7 @@ runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
 | `./trackstar logs` | Show the log (`-f` to follow) |
 | `./trackstar doctor` | Check everything, including a break-out test in a throwaway VM (`--quick` skips the VM test) |
 | `./trackstar rebuild` | Rebuild the base VM now |
+| `./trackstar cleanup` | Remove leftover job VMs (`--all` also removes running ones). The base VM is never removed |
 | `./trackstar pause` | Stop taking new jobs (running jobs finish) |
 | `./trackstar resume` | Take jobs again |
 | `./trackstar token rotate` | Replace the stored token |

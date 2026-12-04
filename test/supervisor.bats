@@ -63,3 +63,17 @@ setup() {
   run vm_list_jobs
   [ "$output" = trackstar-job-9 ]
 }
+
+@test "cleanup removes stopped job VMs, keeps running ones and the base" {
+  limactl_run() { printf 'trackstar-job-1 Stopped\ntrackstar-job-2 Running\ntrackstar-base Stopped\nother Stopped\n'; }
+  service_loaded() { return 0; }
+  load_config() { :; }
+  deleted=""
+  vm_stop() { :; }
+  vm_delete() { deleted="$deleted $1"; }
+  cmd_cleanup >/dev/null
+  [ "$deleted" = " trackstar-job-1" ]
+  deleted=""
+  cmd_cleanup --all >/dev/null
+  [ "$deleted" = " trackstar-job-1 trackstar-job-2" ]
+}

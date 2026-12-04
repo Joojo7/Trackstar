@@ -223,6 +223,26 @@ cmd_rebuild() {
   info "Base VM rebuilt."
 }
 
+# cleanup [--all]: removes leftover job VMs. While the service is running, VMs that are still
+# running are real jobs and are kept unless --all is given. The base VM is never touched.
+cmd_cleanup() {
+  load_config
+  local all=0 removed=0 kept=0 name status
+  [ "${1:-}" = --all ] && all=1
+  while read -r name status; do
+    case "$name" in "$(vm_job_prefix)"*) ;; *) continue ;; esac
+    if [ "$status" = Running ] && [ "$all" = 0 ] && service_loaded; then
+      kept=$((kept + 1))
+      continue
+    fi
+    vm_stop "$name"
+    vm_delete "$name"
+    removed=$((removed + 1))
+  done <<<"$(limactl_run list --format '{{.Name}} {{.Status}}' 2>/dev/null)"
+  ui_ok "Removed $removed leftover job VM(s)."
+  [ "$kept" -eq 0 ] || info "Kept $kept running job VM(s) (a job is probably using them). Use './trackstar cleanup --all' to remove those too."
+}
+
 cmd_pause() { ensure_dirs; touch "$TS_PAUSE_FILE"; info "Paused: running jobs finish, no new ones start."; }
 cmd_resume() { rm -f "$TS_PAUSE_FILE"; info "Resumed."; }
 
@@ -265,6 +285,7 @@ Usage: trackstar <command>
   logs         Show the log (-f to follow)
   doctor       Check everything, including a break-out test in a throwaway VM (--quick skips it)
   rebuild      Rebuild the base VM (also happens automatically every REBUILD_DAYS)
+  cleanup      Remove leftover job VMs (--all also removes running ones)
   pause        Stop starting new jobs     resume   Start them again
   token rotate Replace the stored token
   uninstall    Remove everything Trackstar created
