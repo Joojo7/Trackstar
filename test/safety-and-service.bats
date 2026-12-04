@@ -111,3 +111,14 @@ setup() { load_libs; SCOPE=repo; TARGET=acme/widgets; }
 @test "no file mentions a project-specific name" {
   ! grep -rIl -i "acme-project" "$ROOT" --exclude-dir=.git --exclude-dir=test
 }
+
+@test "the service runs from a private copy, not from the clone" {
+  TS_APP_DIR="$BATS_TEST_TMPDIR/app"
+  service_sync_app
+  [ -x "$TS_APP_DIR/trackstar" ]
+  [ -f "$TS_APP_DIR/lib/vm.sh" ]
+  [ -f "$TS_APP_DIR/templates/base.lima.yaml.tpl" ]
+  out="$(service_render_plist)"
+  [[ "$out" == *"$TS_APP_DIR/trackstar"* ]]
+  [[ "$out" != *"$TS_ROOT/trackstar"* ]]
+}

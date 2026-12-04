@@ -149,6 +149,7 @@ After a reboot or wake, the service restarts by itself and removes any leftover 
 | DNS fails inside a container | Keep `192.168.5.2` and `192.168.5.3` reachable. Do not remove the DNS exception |
 | A job cannot reach something on your LAN | That is the guard working. Add the address to `EXTRA_ALLOWED_CIDRS`, then `./trackstar rebuild` |
 | Homebrew has no Lima for your Mac | Setup installs Lima from its release archive instead |
+| Log shows "Operation not permitted" | macOS blocks background services from `~/Documents`, `~/Desktop` and `~/Downloads`. Update Trackstar, then run `./trackstar setup --yes --no-base`: the service now runs from a private copy in `~/.local/share/trackstar/app`. After any `git pull`, run it again to refresh the copy |
 | Out of disk | Each VM can use up to `DISK`. Lower it, or free space, then `./trackstar rebuild` |
 
 ## Speed
