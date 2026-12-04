@@ -122,3 +122,49 @@ setup() { load_libs; SCOPE=repo; TARGET=acme/widgets; }
   [[ "$out" == *"$TS_APP_DIR/trackstar"* ]]
   [[ "$out" != *"$TS_ROOT/trackstar"* ]]
 }
+
+@test "logs collapse repeated lines" {
+  out="$(printf 'a\nb\nb\nb\nc\n' | collapse_repeats)"
+  [ "$out" = "$(printf 'a\nb  (x3)\nc')" ]
+}
+
+@test "status names the problem when macOS blocked the service" {
+  TS_LOG_FILE="$BATS_TEST_TMPDIR/log"
+  echo "/bin/bash: x/trackstar: Operation not permitted" >"$TS_LOG_FILE"
+  run status_problems
+  [[ "$output" == *"./trackstar update"* ]]
+}
+
+@test "the token link is prefilled with the permissions" {
+  url="$(token_page_url repo acme/widgets)"
+  [[ "$url" == *target_name=acme* ]]
+  [[ "$url" == *administration=write* ]]
+  [[ "$url" == *actions=read* ]]
+  url="$(token_page_url org acme)"
+  [[ "$url" == *organization_self_hosted_runners=write* ]]
+}
+
+@test "run_with_progress hides output on success and shows the tail on failure" {
+  run run_with_progress "$BATS_TEST_TMPDIR/l" "Working" bash -c 'echo noisy'
+  [ "$status" -eq 0 ]
+  [[ "$output" != *noisy* ]]
+  run run_with_progress "$BATS_TEST_TMPDIR/l" "Working" bash -c 'echo boom; exit 3'
+  [ "$status" -eq 3 ]
+  [[ "$output" == *boom* ]]
+}
+
+@test "no colour codes without a terminal or with NO_COLOR" {
+  ui_init
+  [ -z "$C_RED" ]
+  out="$(ui_banner)"
+  [[ "$out" != *$'\033'* ]]
+  [[ "$out" == *"fresh VM per job"* ]]
+}
+
+@test "colour is on for a terminal and off under NO_COLOR" {
+  [ "$(uname -s)" = Darwin ] || skip "BSD script syntax (macOS only)"
+  on="$(script -q /dev/null env TERM=xterm "$TS_ROOT/trackstar" help | cat -v)"
+  [[ "$on" == *'^[['* ]]
+  off="$(NO_COLOR=1 script -q /dev/null env TERM=xterm NO_COLOR=1 "$TS_ROOT/trackstar" help | cat -v)"
+  [[ "$off" != *'^[['* ]]
+}

@@ -3,10 +3,20 @@
 
 TOKEN_PAGE="https://github.com/settings/personal-access-tokens/new"
 
+# Link to the token form with the name, expiry and permissions already filled in.
+token_page_url() { # token_page_url SCOPE TARGET
+  local owner="${2%%/*}" perms="actions=read&administration=write"
+  [ "$1" = org ] && perms="organization_self_hosted_runners=write&actions=read"
+  printf '%s?name=trackstar&description=Trackstar+runner&target_name=%s&expires_in=30&%s\n' "$TOKEN_PAGE" "$owner" "$perms"
+}
+
 print_token_permissions() { # print_token_permissions SCOPE TARGET
+  local url
+  url="$(token_page_url "$1" "$2")"
   info ""
-  info "Create a fine-grained personal access token at:"
-  info "  $TOKEN_PAGE"
+  info "Create a fine-grained token (the form opens pre-filled; check the permissions below):"
+  info "  $url"
+  [ -t 0 ] && command -v open >/dev/null 2>&1 && open "$url" >/dev/null 2>&1 || true
   info ""
   if [ "$1" = org ]; then
     info "  Resource owner:  the organisation '$2'"
@@ -49,6 +59,7 @@ cmd_setup() {
     esac
     shift
   done
+  ui_banner
   require_macos
   need_cmd curl; need_cmd jq "Install it with: brew install jq"
   ensure_dirs
@@ -59,13 +70,16 @@ cmd_setup() {
     if [ "$SCOPE" = org ]; then
       target="$(ask "Organisation name" "$TARGET")"
     else
-      target="$(ask "Repository as owner/name, for example octocat/hello" "$TARGET")"
+      target="$(ask "Repository (owner/name or its GitHub URL)" "$TARGET")"
+      target="$(normalize_repo "$target" 2>/dev/null || printf '%s' "$target")"
       while [ -t 0 ] && ! printf '%s' "$target" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; do
-        printf "That needs the owner too: owner/name (you typed '%s').\n" "$target" >&2
-        target="$(ask "Repository as owner/name" "")"
+        printf "Need owner/name, like octocat/hello (you typed '%s').\n" "$target" >&2
+        target="$(ask "Repository (owner/name or its GitHub URL)" "")"
+        target="$(normalize_repo "$target" 2>/dev/null || printf '%s' "$target")"
       done
     fi
   fi
+  [ "$SCOPE" = repo ] && target="$(normalize_repo "$target" 2>/dev/null || printf '%s' "$target")"
   TARGET="$target"
   if [ "$SCOPE" = org ]; then
     [ -n "$repos" ] || repos="$(ask "Repositories to watch, owner/name, space separated" "$POLL_REPOS")"
@@ -90,21 +104,51 @@ cmd_setup() {
   fi
   local result
   result="$(token_check || true)"
-  case "$result" in OK*) info "Token accepted (expires: ${result#OK })." ;; *) die "GitHub did not accept the token ($result)." ;; esac
+  case "$result" in OK*) ui_ok "Token accepted (expires: ${result#OK })." ;; *) die "GitHub did not accept the token ($result)." ;; esac
 
   safety_check_targets || die "setup stopped by the public-repository check."
 
   config_write
-  info "Config written to $TS_CONFIG_FILE"
+  ui_ok "Config written to $TS_CONFIG_FILE"
   if [ "$no_base" = 0 ]; then
-    info "Building the base VM (several minutes the first time)..."
-    vm_create_base || die "the base VM build failed"
+    if vm_exists "$(vm_base_name)" && ! vm_base_is_stale; then
+      ui_ok "Base VM already built; keeping it ('./trackstar rebuild' to redo it)."
+    else
+      ui_step "Building the base VM. About 4 minutes the first time; progress is in $TS_LOG_DIR/base-build.log"
+      vm_create_base || die "the base VM build failed"
+    fi
   fi
   if [ "$no_service" = 0 ]; then
     service_install
-    info "Service started. Use it with:  runs-on: [self-hosted, $(printf '%s' "$LABELS" | tr ',' ' ' | sed 's/ /, /g')]"
+    ui_ok "Service started."
   fi
-  info "Done. Run './trackstar doctor' to check everything, or './trackstar status' at any time."
+  print_ready_message
+}
+
+print_ready_message() {
+  local labels
+  labels="$(printf '%s' "$LABELS" | tr ',' ' ' | sed 's/ /, /g')"
+  info ""
+  info "Checking the setup..."
+  if doctor_run --quick; then
+    info ""
+    ui_ok "${C_BOLD}Ready.${C_RESET} Put this in a workflow and push:"
+    info "    ${C_ORANGE}runs-on: [self-hosted, $labels]${C_RESET}"
+    info "Watch it with './trackstar status'. Full break-out test: './trackstar doctor'."
+  else
+    info ""
+    info "Something above failed. Fix it, then run './trackstar doctor'."
+  fi
+}
+
+cmd_update() {
+  load_config
+  if [ -d "$TS_ROOT/.git" ]; then
+    git -C "$TS_ROOT" pull --ff-only || die "git pull failed. Resolve it in $TS_ROOT, then run 'trackstar update' again."
+  else
+    info "Not a git checkout; refreshing the service copy only."
+  fi
+  if service_loaded; then service_install; info "Service restarted on the updated code."; else info "Service is not installed; run './trackstar setup'."; fi
 }
 
 load_config() {
@@ -115,10 +159,10 @@ load_config() {
 
 cmd_status() {
   load_config
-  info "Trackstar $TS_VERSION"
+  ui_heading "Trackstar $TS_VERSION"
   info "  target:      $SCOPE $TARGET"
   info "  labels:      $(config_runner_labels)"
-  if service_loaded; then info "  service:     running ($TS_SERVICE_LABEL)"; else info "  service:     NOT loaded"; fi
+  if service_loaded; then info "  service:     ${C_GREEN}running${C_RESET} ($TS_SERVICE_LABEL)"; else info "  service:     ${C_RED}NOT loaded${C_RESET}"; fi
   [ -e "$TS_PAUSE_FILE" ] && info "  paused:      yes (no new jobs will start)"
   if vm_exists "$(vm_base_name)"; then info "  base VM:     $(vm_base_age_days || echo '?') day(s) old (rebuilt every $REBUILD_DAYS)"; else info "  base VM:     missing"; fi
   info "  running now: $(vm_list_jobs | grep -c . || true) job VM(s)"
@@ -128,13 +172,35 @@ cmd_status() {
     OK*) info "  token:       valid (expires: ${result#OK })" ;;
     *) info "  token:       $result" ;;
   esac
+  status_problems
   info "  recent jobs:"
   if [ -f "$TS_LOG_FILE" ]; then grep -E 'job VM .* (started|finished)' "$TS_LOG_FILE" | tail -6 | sed 's/^/    /'; fi
 }
 
+# Prints "line (xN)" for runs of identical consecutive lines.
+collapse_repeats() {
+  awk 'function flush() { if (n > 1) print last "  (x" n ")"; else if (n == 1) print last }
+       $0 == last { n++; next } { flush(); last = $0; n = 1 } END { flush() }'
+}
+
+# Recent log lines that mean the service is not working, in plain words.
+status_problems() {
+  local tail_lines
+  [ -f "$TS_LOG_FILE" ] || return 0
+  tail_lines="$(tail -n 30 "$TS_LOG_FILE")"
+  case "$tail_lines" in
+    *"Operation not permitted"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     macOS blocked the service from reading the program. Run './trackstar update'." ;;
+  esac
+  case "$tail_lines" in
+    *"rejected the token"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     GitHub rejected the token. Run './trackstar token rotate'." ;;
+    *"could not read the job queue"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     cannot read the job queue. Run './trackstar doctor'." ;;
+    *"base rebuild failed"*) info "  ${C_RED}${C_BOLD}PROBLEM:${C_RESET}     the base VM rebuild failed. Run './trackstar rebuild'." ;;
+  esac
+}
+
 cmd_logs() {
   [ -f "$TS_LOG_FILE" ] || die "no log yet: $TS_LOG_FILE"
-  if [ "${1:-}" = --follow ] || [ "${1:-}" = -f ]; then tail -n 50 -f "$TS_LOG_FILE"; else tail -n "${1:-50}" "$TS_LOG_FILE"; fi
+  if [ "${1:-}" = --follow ] || [ "${1:-}" = -f ]; then tail -n 50 -f "$TS_LOG_FILE"; else tail -n "${1:-200}" "$TS_LOG_FILE" | collapse_repeats; fi
 }
 
 cmd_doctor() { load_config; doctor_run "${1:-}"; }
@@ -180,14 +246,14 @@ cmd_uninstall() {
 cmd_run() { load_config; supervisor_run; }
 
 cmd_help() {
+  ui_banner
   cat <<HELP
-Trackstar $TS_VERSION: a secure, disposable, self-hosted GitHub Actions runner for a spare Mac.
-
 Usage: trackstar <command>
 
   setup        Ask a few questions, store the token in the keychain, build the VM, start the service
                options: --scope repo|org  --target NAME  --poll-repos "o/r o/r"  --labels LABEL
                         --yes  --token-stdin  --no-service  --no-base  $PUBLIC_FLAG
+  update       git pull, then restart the service on the new code
   status       Service state, base age, token expiry, recent jobs
   logs         Show the log (-f to follow)
   doctor       Check everything, including a break-out test in a throwaway VM (--quick skips it)

@@ -1,5 +1,13 @@
 # Trackstar
 
+```
+  _____ ____      _    ____ _  ______ _____  _    ____
+ |_   _|  _ \    / \  / ___| |/ / ___|_   _|/ \  |  _ \
+   | | | |_) |  / _ \| |   | ' /\___ \ | | / _ \ | |_) |
+   | | |  _ <  / ___ \ |___| . \ ___) || |/ ___ \|  _ <
+   |_| |_| \_\/_/   \_\____|_|\_\____/ |_/_/   \_\_| \_\
+```
+
 Turn a spare Mac into a secure, self-hosted GitHub Actions runner. Every job runs in a fresh VM that is deleted afterwards.
 
 ```sh
@@ -24,14 +32,17 @@ runs-on: [self-hosted, trackstar]
 
 Run `./trackstar setup`. It will:
 
-1. Ask for the scope (one repo, or an org) and its name.
+1. Ask for the scope (one repo, or an org) and its name. A GitHub URL works too.
 2. Ask for the label your workflows will use. The default is `trackstar`.
 3. Install [Lima](https://lima-vm.io) if it is missing, from the signed release, with a checksum check.
-4. Print the exact token permissions you need (see below) and read your token through a hidden prompt into the macOS keychain.
+4. Open the GitHub token form with the name, expiry and permissions pre-filled, then read your token through a hidden prompt into the macOS keychain.
 5. Check the token with one API call.
 6. Refuse a public repository unless you opt in (see "Public repositories").
 7. Build the base VM (about 3 to 4 minutes the first time).
 8. Start a background service that survives reboots.
+9. Run a quick check and print the `runs-on` line to use.
+
+Re-running `setup` keeps your token and an up-to-date base VM.
 
 ## Token
 
@@ -73,6 +84,7 @@ runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
 | Command | What it does |
 |---|---|
 | `./trackstar setup` | First-time setup |
+| `./trackstar update` | `git pull` and restart the service on the new code |
 | `./trackstar status` | Service state, running jobs, base VM age, token expiry, recent jobs |
 | `./trackstar logs` | Show the log (`-f` to follow) |
 | `./trackstar doctor` | Check everything, including a break-out test in a throwaway VM (`--quick` skips the VM test) |

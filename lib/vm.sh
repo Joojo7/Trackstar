@@ -70,6 +70,35 @@ vm_exists() { limactl_run list --quiet 2>/dev/null | grep -qx "$1"; }
 
 vm_list_jobs() { limactl_run list --quiet 2>/dev/null | grep "^$(vm_job_prefix)" || true; }
 
+# run_with_progress LOGFILE MESSAGE cmd...: runs the command with its output going to LOGFILE,
+# prints one status line (with a ticking timer on a terminal) and the log tail if it fails.
+run_with_progress() {
+  local log="$1" msg="$2" pid start rc=0
+  shift 2
+  : >"$log"
+  "$@" >>"$log" 2>&1 &
+  pid=$!
+  start="$(date +%s)"
+  if [ -t 2 ]; then
+    while kill -0 "$pid" 2>/dev/null; do
+      printf '\r%s (%ss)' "$msg" $(($(date +%s) - start)) >&2
+      sleep 1
+    done
+    printf '\r%s ... ' "$msg" >&2
+  else
+    printf '%s ... ' "$msg" >&2
+  fi
+  wait "$pid" || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    printf 'done (%ss)\n' $(($(date +%s) - start)) >&2
+  else
+    printf 'FAILED\n' >&2
+    tail -n 15 "$log" >&2
+    printf 'Full log: %s\n' "$log" >&2
+  fi
+  return "$rc"
+}
+
 # Builds (or rebuilds) the stopped base VM. Refuses if the host home folder is visible inside.
 vm_create_base() {
   local base yaml
@@ -80,14 +109,15 @@ vm_create_base() {
     limactl_run stop --force "$base" >/dev/null 2>&1 || true
     limactl_run delete --force "$base"
   fi
-  limactl_run start --tty=false --mount-none --name="$base" "$yaml" || { rm -f "$yaml"; return 1; }
+  run_with_progress "$TS_LOG_DIR/base-build.log" "Building the base VM" \
+    limactl_run start --tty=false --mount-none --name="$base" "$yaml" || { rm -f "$yaml"; return 1; }
   rm -f "$yaml"
   if limactl_run shell "$base" test -e "$HOME"; then
     printf 'refusing: %s is visible inside %s\n' "$HOME" "$base" >&2
     limactl_run stop --force "$base"
     return 1
   fi
-  limactl_run stop "$base"
+  limactl_run stop "$base" >/dev/null 2>&1
   touch "$TS_STATE_DIR/base-built"
 }
 

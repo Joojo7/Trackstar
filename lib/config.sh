@@ -103,3 +103,23 @@ config_write() {
   } >"$file"
   chmod 600 "$file"
 }
+
+# normalize_repo INPUT -> owner/repo. Accepts owner/repo, a GitHub URL (https or ssh, with or
+# without .git) and, when the gh CLI is logged in, a bare repo name. Prints nothing if it cannot.
+normalize_repo() {
+  local in="$1" owner
+  in="${in#https://github.com/}"; in="${in#http://github.com/}"; in="${in#git@github.com:}"
+  in="${in%/}"; in="${in%.git}"
+  case "$in" in
+    */*/*) in="$(printf '%s' "$in" | cut -d/ -f1-2)" ;;
+    */*) ;;
+    "") return 1 ;;
+    *)
+      owner="$(gh api user --jq .login 2>/dev/null)" || return 1
+      [ -n "$owner" ] || return 1
+      in="$owner/$in"
+      ;;
+  esac
+  printf '%s' "$in" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$' || return 1
+  printf '%s\n' "$in"
+}

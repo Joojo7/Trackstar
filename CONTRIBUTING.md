@@ -19,6 +19,7 @@ Thanks for helping. Trackstar is small on purpose: a bash CLI, one VM template a
 ```
 trackstar            entry point and command dispatch
 lib/common.sh        paths, logging, prompts, architecture
+lib/ui.sh            colour and the banner (colour only on a terminal, never with NO_COLOR)
 lib/config.sh        config parsing and validation (parsed, never sourced)
 lib/github.sh        API calls, token handling, JIT endpoints, queue polling
 lib/guard.sh         the network guard (nft ruleset generation)

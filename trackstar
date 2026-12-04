@@ -6,18 +6,20 @@ set -euo pipefail
 TS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export TS_ROOT
 
-for lib in common config github guard safety vm install-lima service supervisor doctor commands; do
+for lib in common ui config github guard safety vm install-lima service supervisor doctor commands; do
   # shellcheck source=/dev/null
   . "$TS_ROOT/lib/$lib.sh"
 done
 
 config_defaults
+ui_init
 
 main() {
   local cmd="${1:-help}"
   [ $# -eq 0 ] || shift
   case "$cmd" in
     setup) cmd_setup "$@" ;;
+    update) cmd_update ;;
     status) cmd_status ;;
     logs) cmd_logs "$@" ;;
     doctor) cmd_doctor "$@" ;;

@@ -115,3 +115,22 @@ setup() { load_libs; }
   [ "$CPUS" = 8 ]
   [ "$(stat -c %a "$BATS_TEST_TMPDIR/out" 2>/dev/null || stat -f %Lp "$BATS_TEST_TMPDIR/out")" = 600 ]
 }
+
+@test "normalize_repo accepts owner/repo and GitHub URLs" {
+  [ "$(normalize_repo acme/widgets)" = acme/widgets ]
+  [ "$(normalize_repo https://github.com/acme/widgets)" = acme/widgets ]
+  [ "$(normalize_repo https://github.com/acme/widgets.git)" = acme/widgets ]
+  [ "$(normalize_repo git@github.com:acme/widgets.git)" = acme/widgets ]
+  [ "$(normalize_repo https://github.com/acme/widgets/actions/runs/1)" = acme/widgets ]
+}
+
+@test "normalize_repo rejects a bare name when gh cannot supply the owner" {
+  gh() { return 1; }
+  run normalize_repo widgets
+  [ "$status" -ne 0 ]
+}
+
+@test "normalize_repo completes a bare name from the gh login" {
+  gh() { echo acme; }
+  [ "$(normalize_repo widgets)" = acme/widgets ]
+}

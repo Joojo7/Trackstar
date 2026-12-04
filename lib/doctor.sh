@@ -3,9 +3,9 @@
 
 DOCTOR_FAILS=0
 
-d_pass() { printf '  PASS  %s\n' "$1"; }
-d_fail() { printf '  FAIL  %s\n' "$1"; DOCTOR_FAILS=$((DOCTOR_FAILS + 1)); }
-d_warn() { printf '  WARN  %s\n' "$1"; }
+d_pass() { printf '  %sPASS%s  %s\n' "$C_GREEN$C_BOLD" "$C_RESET" "$1"; }
+d_fail() { printf '  %sFAIL%s  %s\n' "$C_RED$C_BOLD" "$C_RESET" "$1"; DOCTOR_FAILS=$((DOCTOR_FAILS + 1)); }
+d_warn() { printf '  %sWARN%s  %s\n' "$C_YELLOW$C_BOLD" "$C_RESET" "$1"; }
 # d_must_fail "ok label" "bad label" command...: passes when the command fails (something is blocked).
 d_must_fail() {
   local ok="$1" bad="$2"
@@ -19,7 +19,7 @@ d_check() { # d_check "label" command...
 }
 
 doctor_host() {
-  info "Host"
+  ui_heading "Host"
   if [ "$(uname -s)" = Darwin ]; then d_pass "macOS ($(sw_vers -productVersion 2>/dev/null || echo unknown), $(host_arch))"; else d_fail "not macOS"; fi
   if limactl_path >/dev/null 2>&1; then d_pass "Lima: $(limactl_run --version 2>/dev/null | head -1)"; else d_fail "Lima is not installed"; fi
   d_check "curl and jq are installed" bash -c 'command -v curl && command -v jq'
@@ -30,7 +30,7 @@ doctor_host() {
 }
 
 doctor_github() {
-  info "GitHub"
+  ui_heading "GitHub"
   local result
   result="$(token_check || true)"
   case "$result" in
@@ -42,7 +42,8 @@ doctor_github() {
   local repo
   while IFS= read -r repo; do
     [ -n "$repo" ] || continue
-    if gh_api GET "/repos/$repo/actions/runs?per_page=1" >/dev/null 2>&1; then d_pass "can read the Actions queue of $repo"; else d_fail "cannot read the Actions queue of $repo (token needs Actions: read)"; fi
+    # A brand-new token can take a few seconds to become valid everywhere, so try twice.
+    if gh_api GET "/repos/$repo/actions/runs?per_page=1" >/dev/null 2>&1 || { sleep 3; gh_api GET "/repos/$repo/actions/runs?per_page=1" >/dev/null 2>&1; }; then d_pass "can read the Actions queue of $repo"; else d_fail "cannot read the Actions queue of $repo (token needs Actions: read)"; fi
     repo_is_public "$repo"
     case $? in
       1) d_pass "$repo is private" ;;
@@ -53,7 +54,7 @@ doctor_github() {
 }
 
 doctor_service() {
-  info "Service"
+  ui_heading "Service"
   if service_loaded; then d_pass "launchd agent $TS_SERVICE_LABEL is loaded"; else d_fail "launchd agent is not loaded: run './trackstar resume' or setup"; fi
   [ -e "$TS_PAUSE_FILE" ] && d_warn "paused (run './trackstar resume')"
   if vm_exists "$(vm_base_name)"; then
@@ -96,5 +97,5 @@ doctor_run() { # doctor_run [--quick]
   doctor_service
   [ "${1:-}" = --quick ] || doctor_isolation
   printf '\n'
-  if [ "$DOCTOR_FAILS" -eq 0 ]; then info "All checks passed."; else info "$DOCTOR_FAILS check(s) failed."; return 1; fi
+  if [ "$DOCTOR_FAILS" -eq 0 ]; then ui_ok "All checks passed."; else printf '%s%s check(s) failed.%s\n' "$C_RED$C_BOLD" "$DOCTOR_FAILS" "$C_RESET"; return 1; fi
 }
