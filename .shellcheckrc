@@ -1,0 +1,4 @@
+shell=bash
+external-sources=true
+# Library files share variables with the files that source them.
+disable=SC2034
