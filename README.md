@@ -1,14 +1,30 @@
+<p align="center">
+  <img src="docs/assets/readme-banner.svg" width="1200" alt="Trackstar — Give your Mac a day job. Orange, pink and lilac track rings with the Trackstar wordmark.">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Joojo7/Trackstar/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Joojo7/Trackstar/ci.yml?branch=master&amp;label=CI&amp;labelColor=4c3745&amp;color=885068" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-885068?labelColor=4c3745" alt="macOS 13 or later">
+  <img src="https://img.shields.io/badge/arch-Intel%20%2B%20Apple%20Silicon-885068?labelColor=4c3745" alt="Intel and Apple Silicon">
+  <img src="https://img.shields.io/badge/runtime-Linux%20VMs-885068?labelColor=4c3745" alt="Linux virtual machines">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-885068?labelColor=4c3745" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://joojo7.github.io/Trackstar/">Website</a> ·
+  <a href="#get-running">Quickstart</a> ·
+  <a href="#commands">Commands</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
 # Trackstar
 
-```
-  _____ ____      _    ____ _  ______ _____  _    ____
- |_   _|  _ \    / \  / ___| |/ / ___|_   _|/ \  |  _ \
-   | | | |_) |  / _ \| |   | ' /\___ \ | | / _ \ | |_) |
-   | | |  _ <  / ___ \ |___| . \ ___) || |/ ___ \|  _ <
-   |_| |_| \_\/_/   \_\____|_|\_\____/ |_/_/   \_\_| \_\
-```
+**Welcome to the self-hosted running club.** Your next GitHub Actions runner is already on your desk. Trackstar is a compact runner for Intel and Apple Silicon Macs, with a fresh **Linux VM for every job**, deleted afterwards.
 
-Turn a spare Mac into a secure, self-hosted GitHub Actions runner. Every job runs in a fresh VM that is deleted afterwards.
+Your hardware. Your workflows. Your pace.
+
+## Get running
 
 ```sh
 git clone https://github.com/Joojo7/Trackstar && cd Trackstar
@@ -20,6 +36,30 @@ Then in your workflow:
 ```yaml
 runs-on: [self-hosted, trackstar]
 ```
+
+## Small runner. Thoughtful defaults.
+
+| | Built for your next run |
+|---|---|
+| **A clean start** | One fresh VM per job, deleted when it ends. |
+| **Your Mac stays yours** | No host folders mounted. Your token stays in the macOS keychain. |
+| **Bring your containers** | Rootless Docker, Docker Compose and Testcontainers work inside jobs. |
+| **Ready for the next lap** | A background service handles queued jobs and restarts after reboot. |
+
+```mermaid
+flowchart LR
+  queue[GitHub Actions queue] --> mac[Trackstar on your Mac]
+  mac --> vm[Fresh Linux VM]
+  vm --> job[Run one job]
+  job --> cleanup[Delete the VM]
+  style queue fill:#ffaace,stroke:#401b34,color:#401b34
+  style mac fill:#ff743e,stroke:#401b34,color:#401b34
+  style vm fill:#c9a4fa,stroke:#401b34,color:#401b34
+  style job fill:#ffaace,stroke:#401b34,color:#401b34
+  style cleanup fill:#c9a4fa,stroke:#401b34,color:#401b34
+```
+
+The host is macOS; jobs run in Linux guests through [Lima](https://lima-vm.io). See [project status](#status) and the [security model](SECURITY.md) before using it.
 
 ## What you need
 
