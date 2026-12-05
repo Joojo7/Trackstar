@@ -39,13 +39,136 @@
         <article><h2>Cool down.</h2><p>The VM is deleted when the job ends. Ready for the next lap.</p></article>
       </section>
       <section class="features" id="features" aria-labelledby="features-heading">
-        <div class="section-head"><div class="eyebrow">Everything in the kit</div><h2 id="features-heading">Built to be trusted.<br><em>Easy to run.</em></h2><p>Safe by default, simple to drive, and flexible when you want more. Every extra is off until you switch it on. <a href="https://github.com/Joojo7/Trackstar/blob/master/SECURITY.md">Read the security model.</a></p></div>
-        <div class="feature-group" aria-labelledby="group-secure"><h3 class="group-title" id="group-secure">Secure by default <span class="tag solid">always on</span></h3><div class="cards"><article class="card"><h4>Fresh VM, every job</h4><p>A copy-on-write clone of a base VM that is deleted when the job ends. Nothing is reused.</p></article><article class="card"><h4>Your Mac stays yours</h4><p>No host folders are mounted. Setup refuses to finish if your home folder is visible in the VM.</p></article><article class="card"><h4>No privileges</h4><p>Jobs run without sudo and outside the docker group. Docker is rootless.</p></article><article class="card"><h4>A network guard</h4><p>A kernel rule blocks jobs from your Mac, your LAN, your tailnet and IPv6. The internet still works.</p></article><article class="card"><h4>One-job registration</h4><p>Runners register just in time for a single job. Nothing stays registered afterwards.</p></article><article class="card"><h4>The token stays home</h4><p>Kept in the macOS keychain and passed on stdin. It never enters a VM or a log.</p></article><article class="card"><h4>A time limit</h4><p>A watchdog stops any job that runs past its limit, and old VMs are cleaned up for you.</p></article><article class="card"><h4>Public repos need a yes</h4><p>Public repositories are refused unless you opt in, because pull requests run code.</p></article></div></div>
-        <div class="feature-group" aria-labelledby="group-easy"><h3 class="group-title" id="group-easy">Easy to run</h3><div class="cards"><article class="card"><h4>Setup in one command</h4><p><code>./trackstar setup</code> asks a few questions, takes a GitHub URL, opens a pre-filled token form and ends with a health check.</p></article><article class="card"><h4>One repo or a whole org</h4><p>Serve a single repository, or an organisation with a list of repos, or all of them.</p></article><article class="card"><h4>Plain-language status</h4><p><code>status</code> names what is wrong and how to fix it. <code>logs</code> folds repeats into one line.</p></article><article class="card"><h4>See your jobs</h4><p><code>jobs</code> lists recent jobs with their result and how long they took.</p></article><article class="card"><h4>Prove it works</h4><p><code>doctor</code> tries to break out of a throwaway VM, then checks git, buildx, compose and registry access.</p></article><article class="card"><h4>Change anything, safely</h4><p><code>config</code> explains every setting. A bad value is rejected, and most changes apply live.</p></article><article class="card"><h4>Bring your containers</h4><p>Rootless Docker, Docker Compose and Testcontainers work inside jobs.</p></article><article class="card"><h4>Stays up on its own</h4><p>A background service that survives reboots, sweeps leftovers and updates with <code>update</code>.</p></article></div></div>
-        <div class="feature-group" aria-labelledby="group-extras"><h3 class="group-title" id="group-extras">Optional extras</h3><div class="cards"><article class="card extra"><h4>Load guard<span class="tag">off by default</span></h4><p>Holds new jobs while the Mac is low on memory or busy, so it never slows down.</p><code class="cmd">./trackstar enable load-guard</code></article><article class="card extra"><h4>Auto size<span class="tag">off by default</span></h4><p>Sizes each job VM from your Mac’s cores and RAM.</p><code class="cmd">./trackstar enable auto-size</code></article><article class="card extra"><h4>Warm spare<span class="tag">off by default</span></h4><p>Keeps one VM booted so jobs start about 14 seconds sooner.</p><code class="cmd">./trackstar enable warm-spare</code></article><article class="card extra"><h4>Alerts<span class="tag">off by default</span></h4><p>Messages a Slack, Discord or Teams webhook when something needs you.</p><code class="cmd">./trackstar enable alerts URL</code></article><article class="card extra"><h4>Auto repos<span class="tag">off by default</span></h4><p>Serves every active repo in your organisation, with no list to keep.</p><code class="cmd">./trackstar enable auto-repos</code></article><article class="card extra"><h4>Registry mirror<span class="tag">off by default</span></h4><p>Pulls Docker images through a mirror you already run.</p><code class="cmd">./trackstar enable mirror URL</code></article><article class="card extra"><h4>Rosetta<span class="tag">off by default</span></h4><p>Apple Silicon: run x86-64 programs and amd64 images in the VM.</p><code class="cmd">./trackstar enable rosetta</code></article></div>
-          <div class="code-box extras-box"><div class="code-label"><span>See what is on, and switch things on or off</span><button type="button" data-copy="extras-command" hidden>Copy</button></div><pre><code id="extras-command">./trackstar features
-./trackstar enable load-guard
-./trackstar config</code></pre></div></div>
+        <header class="feature-intro">
+          <div><div class="eyebrow">Everything in your kit</div><h2 id="features-heading">Small runner.<br><em>Full stride.</em></h2></div>
+          <div class="feature-intro-copy"><p>Thoughtful defaults. Useful little extras. Everything you need to give your Mac a good day’s work.</p><a href="https://github.com/Joojo7/Trackstar/blob/master/SECURITY.md">Explore the security model</a></div>
+        </header>
+        <div class="feature-tabs" aria-label="Feature categories" hidden>
+          <button type="button" id="tab-security" aria-controls="features-security">Safe by default<span class="feature-count">08</span></button>
+          <button type="button" id="tab-everyday" aria-controls="features-everyday">Easy to run<span class="feature-count">08</span></button>
+          <button type="button" id="tab-extras" aria-controls="features-extras">Optional extras<span class="feature-count">07</span></button>
+        </div>
+        <section class="feature-panel" id="features-security" aria-labelledby="heading-security">
+          <div class="feature-group-head"><div><h3 id="heading-security">Isolation comes standard.</h3><p>A fresh environment for each job, with boundaries around your Mac.</p></div><span class="feature-status">Built in</span></div>
+          <div class="feature-grid">
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/fresh-vm.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Fresh VM, every job</h4><p>A clean clone for each run. The job VM is deleted when the work is done.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/host.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Your Mac stays yours</h4><p>No host folders mounted. Setup checks that your home folder stays outside the VM.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/rootless.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>No extra privileges</h4><p>Jobs run without sudo. Docker runs rootless, outside the docker group.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/network.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>A network guard</h4><p>Kernel rules restrict access to your Mac, LAN, tailnet and IPv6. Internet access stays available.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/registration.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>One job. One runner.</h4><p>Just-in-time registration for a single job. No runner left registered afterwards.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/keychain.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Keys stay home</h4><p>Your token stays in the macOS keychain. It never enters a job VM or a log.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/timeout.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>A finish line</h4><p>A watchdog stops jobs at their time limit. Leftover VMs are cleaned up for you.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/public-repos.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Public means opt-in</h4><p>Public repositories need your explicit approval, because pull requests can run code.</p>
+            </article>
+          </div>
+        </section>
+        <section class="feature-panel" id="features-everyday" aria-labelledby="heading-everyday">
+          <div class="feature-group-head"><div><h3 id="heading-everyday">Less tending. More building.</h3><p>From the first setup to the next hundred jobs, keep it simple.</p></div><span class="feature-status">Everyday tools</span></div>
+          <div class="feature-grid">
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/setup.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>One-command setup</h4><p>A guided setup, a pre-filled token form and a health check to get you running.</p>
+              <code class="feature-command">./trackstar setup</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/organization.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>One repo. Or an org.</h4><p>Run jobs for one repository or a list of repositories across your organisation.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/status.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Know where you stand</h4><p>Plain-language status explains problems and fixes. Logs fold repeated messages together.</p>
+              <code class="feature-command">./trackstar status</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/jobs.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Every lap, logged</h4><p>See recent jobs, their results and how long each run took.</p>
+              <code class="feature-command">./trackstar jobs</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/doctor.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Check your footing</h4><p>Test isolation in a throwaway VM, plus git, buildx, Compose and registry access.</p>
+              <code class="feature-command">./trackstar doctor</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/config.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Tune your setup</h4><p>Understand each setting, reject invalid values and apply most changes live.</p>
+              <code class="feature-command">./trackstar config</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/containers.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Containers welcome</h4><p>Rootless Docker, Docker Compose and Testcontainers work inside your jobs.</p>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/service.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Ready for the next run</h4><p>A background service survives reboots, sweeps leftovers and supports simple updates.</p>
+              <code class="feature-command">./trackstar update</code>
+            </article>
+          </div>
+        </section>
+        <section class="feature-panel" id="features-extras" aria-labelledby="heading-extras">
+          <div class="feature-group-head"><div><h3 id="heading-extras">Make it your kind of run.</h3><p>Choose the extras your Mac needs. Every one starts switched off.</p></div><span class="feature-status">Off by default</span></div>
+          <div class="feature-grid">
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/load-guard.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Load guard</h4><p>Hold new jobs when memory runs low or the Mac is busy.</p>
+              <code class="feature-command">./trackstar enable load-guard</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/auto-size.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Auto size</h4><p>Size each job VM to suit your Mac’s cores and memory.</p>
+              <code class="feature-command">./trackstar enable auto-size</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/warm-spare.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Warm spare</h4><p>Keep one VM booted for a faster start. Uses extra idle RAM.</p>
+              <code class="feature-command">./trackstar enable warm-spare</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/alerts.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>A heads-up</h4><p>Send problem alerts to a Slack, Discord or Teams webhook.</p>
+              <code class="feature-command">./trackstar enable alerts URL</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/auto-repos.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Find your repos</h4><p>Discover active organisation repositories automatically, up to 40.</p>
+              <code class="feature-command">./trackstar enable auto-repos</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/mirror.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Registry mirror</h4><p>Pull Docker images through a registry mirror you already run.</p>
+              <code class="feature-command">./trackstar enable mirror URL</code>
+            </article>
+            <article class="feature-item">
+              <img class="feature-mark" src="./assets/features/rosetta.svg" width="96" height="96" alt="" loading="lazy" decoding="async">
+              <h4>Cross architectures</h4><p>Run x86-64 programs and amd64 images on Apple Silicon. Live verification is still pending.</p>
+              <code class="feature-command">./trackstar enable rosetta</code>
+            </article>
+          </div>
+          <div class="feature-console"><div><span class="eyebrow">Set your own pace</span><p>See what’s on. Change what you need.</p></div><div class="feature-console-command"><code id="extras-command">./trackstar features</code><button type="button" data-copy="extras-command" hidden>Copy</button></div></div>
+        </section>
       </section>
       <section class="quickstart" id="quickstart" aria-labelledby="start-heading">
         <div><div class="eyebrow">At the starting line</div><h2 id="start-heading">Your Mac is<br>on the team.</h2><p>macOS 13+ · curl + jq<br>About 40 GB of free space</p><p class="docs-link"><a href="https://github.com/Joojo7/Trackstar#setup">Read the full setup guide</a></p></div>

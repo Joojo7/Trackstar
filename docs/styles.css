@@ -90,34 +90,63 @@ body { margin:0; background:light-dark(#fbe6ed,#1b1018); }
   #trackstar .project-note,#trackstar .footer { padding:20px 22px; }
 }
 
-/* Features, extras and roadmap: same tokens and type as the rest of the page. */
-#trackstar .features { border-top:1px solid var(--tc-line); padding:44px 34px 18px; }
-#trackstar .section-head { max-width:620px; margin-bottom:34px; }
-#trackstar .section-head h2 { font:600 36px/1.15 var(--tc-display); letter-spacing:-1.5px; margin:18px 0 14px; }
-#trackstar .section-head h2 em { display:block; font:italic 400 1.3em var(--tc-flourish); color:light-dark(#b94a27,#ff9b72); letter-spacing:-1px; }
-#trackstar .section-head p { font-size:16px; line-height:1.7; color:var(--tc-muted); }
-#trackstar .section-head a { text-decoration:underline; text-underline-offset:4px; }
-#trackstar .feature-group { margin-bottom:34px; }
-#trackstar .group-title { display:flex; align-items:center; flex-wrap:wrap; gap:12px; font:600 20px var(--tc-display); letter-spacing:-.6px; margin-bottom:16px; }
-#trackstar .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(255px,1fr)); gap:14px; }
-#trackstar .card { position:relative; border:1px solid var(--tc-line); border-radius:12px; padding:22px 20px 20px; background:light-dark(#ffe9ef,#2c1a25); overflow:hidden; }
-#trackstar .card:before { content:''; position:absolute; left:0; top:0; width:100%; height:4px; background:var(--tc-orange); }
-#trackstar .card:nth-child(3n+2):before { background:var(--tc-pink); }
-#trackstar .card:nth-child(3n):before { background:var(--tc-lilac); }
-#trackstar .card h4 { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 9px; font:600 17px var(--tc-display); letter-spacing:-.4px; }
-#trackstar .card p { font-size:15px; line-height:1.65; color:var(--tc-muted); }
-#trackstar .card p code { font:13px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--tc-ink); background:light-dark(#ffd7e2,#3d2432); padding:1px 6px; border-radius:6px; }
-#trackstar .tag { font:500 10px ui-monospace,monospace; letter-spacing:.8px; text-transform:uppercase; color:var(--tc-muted); border:1px solid var(--tc-line); border-radius:20px; padding:3px 9px; white-space:nowrap; }
-#trackstar .tag.solid { color:#401b34; background:var(--tc-pink); border-color:var(--tc-pink); }
-#trackstar .extra .cmd { display:block; margin-top:14px; font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--tc-ink); border:1px solid var(--tc-line); border-radius:8px; padding:9px 10px; background:light-dark(#fff6f8,#1e1018); white-space:nowrap; overflow-x:auto; }
-#trackstar .extras-box { margin-top:16px; }
 #trackstar .roadmap { border-top:1px solid var(--tc-line); padding:40px 34px; display:grid; grid-template-columns:.8fr 1.2fr; gap:30px; }
 #trackstar .roadmap h2 { font:600 36px/1.15 var(--tc-display); letter-spacing:-1.5px; margin-top:18px; }
 #trackstar .roadmap h2 em { font:italic 400 1.3em var(--tc-flourish); color:light-dark(#b94a27,#ff9b72); }
 @media(max-width:650px) {
-  #trackstar .features { padding:32px 22px 8px; }
-  #trackstar .section-head h2,#trackstar .roadmap h2 { font-size:30px; }
-  #trackstar .cards { grid-template-columns:1fr; }
+  #trackstar .roadmap h2 { font-size:30px; }
   #trackstar .roadmap { grid-template-columns:1fr; padding:28px 22px; gap:24px; }
+}
+/* Feature illustrations inherit the logo's three colors and rounded lanes.
+   Open columns keep the artwork, titles and descriptions on a shared grid. */
+#trackstar .features { padding:56px 34px 30px; border-bottom:1px solid var(--tc-line); }
+#trackstar .feature-intro { display:grid; grid-template-columns:1.15fr 1fr; gap:38px; align-items:end; margin-bottom:36px; }
+#trackstar .feature-intro h2 { font:600 clamp(36px,4.5vw,48px)/1.06 var(--tc-display); letter-spacing:-2px; margin-top:18px; }
+#trackstar .feature-intro h2 em { font:italic 400 1.3em/1.05 var(--tc-flourish); letter-spacing:-1px; color:light-dark(#b94a27,#ff9b72); }
+#trackstar .feature-intro-copy { max-width:370px; padding-bottom:4px; }
+#trackstar .feature-intro-copy p { font-size:16px; line-height:1.7; color:var(--tc-muted); margin-bottom:16px; }
+#trackstar .feature-intro-copy a { font-size:14px; text-decoration:underline; text-underline-offset:5px; }
+#trackstar .feature-tabs { display:flex; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--tc-line); padding-bottom:24px; }
+#trackstar .feature-tabs button { display:flex; align-items:center; justify-content:space-between; gap:22px; border:1px solid var(--tc-line); border-radius:100px; padding:13px 20px; min-height:48px; color:var(--tc-muted); background:transparent; font:500 15px 'DM Sans',sans-serif; cursor:pointer; }
+#trackstar .feature-tabs button:hover { color:var(--tc-ink); border-color:var(--tc-pink); }
+#trackstar .feature-tabs button[aria-selected="true"] { background:var(--tc-pink); color:#401b34; border-color:var(--tc-pink); }
+#trackstar .feature-count { font:12px ui-monospace,monospace; opacity:.75; }
+#trackstar .feature-panel { padding-top:28px; }
+#trackstar .feature-panel + .feature-panel { margin-top:24px; border-top:1px solid var(--tc-line); }
+#trackstar .features.enhanced .feature-panel { min-height:700px; margin-top:0; border-top:0; }
+#trackstar .feature-group-head { display:flex; align-items:start; justify-content:space-between; gap:24px; margin-bottom:4px; }
+#trackstar .feature-group-head h3 { font:600 20px/1.4 var(--tc-display); letter-spacing:-.6px; margin-bottom:7px; }
+#trackstar .feature-group-head p { font-size:14px; line-height:1.6; color:var(--tc-muted); max-width:530px; }
+#trackstar .feature-status { flex:none; padding-top:5px; color:var(--tc-muted); font:12px/1.6 ui-monospace,monospace; }
+#trackstar .feature-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); column-gap:30px; }
+#trackstar .feature-item { min-width:0; padding:24px 0; border-bottom:1px solid var(--tc-line); }
+#trackstar .feature-mark { display:block; width:88px; height:88px; margin:0 0 18px -3px; }
+#trackstar .feature-item h4 { margin:0 0 10px; font:600 18px/1.35 var(--tc-display); letter-spacing:-.6px; }
+#trackstar .feature-item p { font-size:16px; line-height:1.65; color:var(--tc-muted); }
+#trackstar .feature-command { display:block; margin-top:16px; font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--tc-ink); overflow-wrap:anywhere; }
+#trackstar .feature-console { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:24px; padding:24px 0 8px; }
+#trackstar .feature-console p { font-size:16px; line-height:1.6; margin-top:10px; }
+#trackstar .feature-console-command { display:flex; align-items:center; flex-wrap:wrap; gap:20px; }
+#trackstar .feature-console-command code { font:14px/1.7 ui-monospace,monospace; overflow-wrap:anywhere; }
+#trackstar .feature-console-command button { border:1px solid var(--tc-line); padding:10px 17px; min-height:44px; border-radius:30px; color:var(--tc-ink); background:transparent; font:500 14px 'DM Sans',sans-serif; cursor:pointer; }
+@media(max-width:1050px) {
+  #trackstar .feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 36px; }
+  #trackstar .features.enhanced .feature-panel { min-height:0; }
+  #trackstar .feature-item { display:grid; grid-template-columns:72px minmax(0,1fr); column-gap:16px; align-content:start; }
+  #trackstar .feature-mark { width:68px; height:68px; grid-column:1; grid-row:1 / span 3; margin:0; }
+  #trackstar .feature-item h4,#trackstar .feature-item p,#trackstar .feature-command { grid-column:2; }
+}
+@media(max-width:650px) {
+  #trackstar .nav-links { flex-wrap:wrap; gap:16px; }
+  #trackstar .features { padding:34px 22px 24px; }
+  #trackstar .feature-intro { grid-template-columns:1fr; gap:22px; margin-bottom:28px; }
+  #trackstar .feature-intro h2 { font-size:38px; }
+  #trackstar .feature-tabs { gap:8px; }
+  #trackstar .feature-tabs button { flex:1 1 100%; padding:12px 17px; }
+  #trackstar .feature-group-head { display:block; }
+  #trackstar .feature-status { display:inline-block; margin-top:12px; }
+  #trackstar .feature-grid { grid-template-columns:1fr; }
+  #trackstar .feature-item { grid-template-columns:70px minmax(0,1fr); gap:0 18px; padding:24px 0; }
+  #trackstar .feature-item h4 { font-size:18px; }
 }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }

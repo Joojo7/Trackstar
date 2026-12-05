@@ -64,3 +64,9 @@ so GitHub renders Syne and Instrument Serif without relying on installed fonts.
 To regenerate it, install `fonttools` and `brotli` in a Python virtual environment, then run
 `python tools/build-brand.py`. The bundled website fonts include their SIL Open Font Licenses
 in `docs/assets/fonts/`. No build or package installation is needed to serve the site.
+
+Feature illustrations live in `docs/assets/features/`. Regenerate them with
+`python3 tools/build-feature-marks.py` (standard library only). Keep the three-color
+palette, rounded strokes and layered shapes consistent with the Trackstar logo.
+The feature category controls progressively enhance the page; without JavaScript,
+all feature groups remain visible.
