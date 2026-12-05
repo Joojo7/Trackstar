@@ -75,6 +75,11 @@ doctor_capabilities() {
   out="$("$run" 'curl -s -o /dev/null -m 15 -w "%{http_code}" https://ghcr.io/v2/' 2>/dev/null || true)"
   case "$out" in 200 | 401) d_pass "ghcr.io is reachable (image pushes can work)" ;; *) d_fail "ghcr.io is not reachable (got '${out:-nothing}')" ;; esac
   d_check "a container image can be pulled and run" "$run" 'set -a; . ~/actions-runner/.env; docker run --rm hello-world'
+  if rosetta_active; then
+    d_check "Rosetta is registered in the VM (x86-64 programs run)" "$run" 'grep -q enabled /proc/sys/fs/binfmt_misc/rosetta'
+    out="$("$run" 'set -a; . ~/actions-runner/.env; docker run --rm --platform linux/amd64 alpine uname -m' 2>/dev/null | tail -1 || true)"
+    if [ "$out" = x86_64 ]; then d_pass "an x86-64 container image runs"; else d_fail "an x86-64 container image did not run (got '${out:-nothing}')"; fi
+  fi
 }
 
 # The break-out test: from a throwaway clone, as the job user.

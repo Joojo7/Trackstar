@@ -198,3 +198,65 @@ setup() { load_libs; mkdir -p "$TS_STATE_DIR"; TARGET=acme; SCOPE=org; POLL_REPO
   sysctl() { echo "total = 9216.00M  used = 7764.50M  free = 1451.50M  (encrypted)"; }
   [ "$(host_snapshot)" = "load 7, free 6579 MB, swap used 7764 MB" ]
 }
+
+# ---- rosetta
+@test "rosetta is off by default: no block in the VM template and no leftover placeholder" {
+  out="$(vm_render_yaml)"
+  [[ "$out" != *"rosetta:"* ]]
+  [[ "$out" != *"@ROSETTA@"* ]]
+}
+
+@test "rosetta on Apple Silicon adds the Lima rosetta block with binfmt" {
+  ROSETTA=1; export TRACKSTAR_ARCH=aarch64
+  touch "$BATS_TEST_TMPDIR/rosetta"; TRACKSTAR_ROSETTA_PATH="$BATS_TEST_TMPDIR/rosetta"; ROSETTA_BINARY="$TRACKSTAR_ROSETTA_PATH"
+  out="$(vm_render_yaml)"
+  [[ "$out" == *$'rosetta:\n  enabled: true\n  binfmt: true'* ]]
+  [[ "$out" != *"@ROSETTA@"* ]]
+}
+
+@test "rosetta on but not installed stops with the install command" {
+  ROSETTA=1; export TRACKSTAR_ARCH=aarch64; ROSETTA_BINARY="$BATS_TEST_TMPDIR/missing"
+  run vm_render_yaml
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"softwareupdate --install-rosetta"* ]]
+}
+
+@test "rosetta is ignored with a warning on an Intel Mac" {
+  ROSETTA=1; export TRACKSTAR_ARCH=x86_64
+  run vm_render_yaml
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Intel"* ]]
+  [[ "$output" != *"rosetta:"* ]]
+}
+
+@test "ROSETTA is validated and described" {
+  ROSETTA=2; run config_validate; [ "$status" -ne 0 ]
+  ROSETTA=0; config_validate
+  [ -n "$(setting_help ROSETTA)" ]
+  setting_needs_rebuild ROSETTA
+}
+
+@test "enable rosetta is refused on Intel and switched on for Apple Silicon" {
+  config_write; load_config() { :; }
+  export TRACKSTAR_ARCH=x86_64
+  run cmd_enable rosetta; [ "$status" -ne 0 ]; [[ "$output" == *"Intel"* ]]
+  export TRACKSTAR_ARCH=aarch64; ROSETTA_BINARY="$BATS_TEST_TMPDIR/missing"
+  out="$(cmd_enable rosetta)"
+  [[ "$out" == *"softwareupdate --install-rosetta"* && "$out" == *"./trackstar rebuild"* ]]
+  cmd_enable rosetta >/dev/null; [ "$ROSETTA" = 1 ]; feature_is_on rosetta
+  cmd_disable rosetta >/dev/null; [ "$ROSETTA" = 0 ]
+  [[ " $FEATURES " == *" rosetta "* ]]
+}
+
+@test "doctor checks Rosetta only when it is active, and reports a failure" {
+  ROSETTA=1; export TRACKSTAR_ARCH=aarch64; DOCTOR_FAILS=0
+  fake_ok() { case "$1" in *amd64*) echo x86_64 ;; *ghcr.io*) echo 401 ;; *) return 0 ;; esac; }
+  run doctor_capabilities fake_ok
+  [[ "$output" == *"PASS"*"Rosetta is registered"* && "$output" == *"PASS"*"x86-64 container image runs"* ]]
+  fake_bad() { case "$1" in *binfmt_misc*) return 1 ;; *amd64*) echo aarch64 ;; *ghcr.io*) echo 401 ;; *) return 0 ;; esac; }
+  run doctor_capabilities fake_bad
+  [[ "$output" == *"FAIL"*"Rosetta is registered"* && "$output" == *"FAIL"*"x86-64 container image did not run"* ]]
+  ROSETTA=0
+  run doctor_capabilities fake_ok
+  [[ "$output" != *"Rosetta"* ]]
+}

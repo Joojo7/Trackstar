@@ -12,6 +12,9 @@ base: template:docker-rootful
 
 vmType: vz
 
+# Apple Silicon only, and only when ROSETTA=1: run x86-64 programs and images in the VM.
+@ROSETTA@
+
 # Hard caps, enforced by the hypervisor, so a job can never starve the host.
 cpus: @CPUS@
 memory: @MEMORY@

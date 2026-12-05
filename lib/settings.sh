@@ -3,7 +3,7 @@
 # Nobody has to know the config file format or which keys need a rebuild.
 
 # Keys that change the VM itself: they take effect at the next base VM rebuild.
-SETTINGS_NEED_REBUILD="CPUS MEMORY DISK PRELOAD_IMAGES REGISTRY_MIRRORS EXTRA_ALLOWED_CIDRS"
+SETTINGS_NEED_REBUILD="CPUS MEMORY DISK PRELOAD_IMAGES REGISTRY_MIRRORS EXTRA_ALLOWED_CIDRS ROSETTA"
 
 setting_help() { # one plain sentence per setting
   case "$1" in
@@ -29,6 +29,7 @@ setting_help() { # one plain sentence per setting
     NOTIFY_URL) echo "https webhook for alerts (Slack, Discord, Teams); empty = off" ;;
     WARM_SPARE) echo "1 keeps one booted VM ready so jobs start about 14 s sooner" ;;
     REGISTRY_MIRRORS) echo "https Docker registry mirrors for jobs" ;;
+    ROSETTA) echo "1 lets jobs run x86-64 programs and images (Apple Silicon only)" ;;
     *) echo "" ;;
   esac
 }
@@ -94,7 +95,7 @@ snapshot_get() { printf '%s\n' "$SETTINGS_DEFAULTS" | awk -F= -v k="$1" '$1==k {
 
 # ---- Feature switches: plain names for the things people actually want -------------------------
 
-FEATURES="warm-spare load-guard alerts auto-repos auto-size mirror"
+FEATURES="warm-spare load-guard alerts auto-repos auto-size mirror rosetta"
 
 feature_help() {
   case "$1" in
@@ -104,6 +105,7 @@ feature_help() {
     auto-repos) echo "org only: serve every active repo in the organisation" ;;
     auto-size) echo "size each job VM from this Mac's cores and RAM" ;;
     mirror) echo "use a Docker registry mirror for faster pulls: enable mirror <https-url>" ;;
+    rosetta) echo "run x86-64 programs and images in the VM (Apple Silicon only; needs Rosetta installed)" ;;
   esac
 }
 
@@ -115,6 +117,7 @@ feature_is_on() {
     auto-repos) [ "$POLL_REPOS" = auto ] ;;
     auto-size) [ "$CPUS" = auto ] && [ "$MEMORY" = auto ] ;;
     mirror) [ -n "$REGISTRY_MIRRORS" ] ;;
+    rosetta) [ "$ROSETTA" = 1 ] ;;
   esac
 }
 
@@ -140,6 +143,10 @@ cmd_enable() {
     auto-repos) [ "$SCOPE" = org ] || die "auto-repos is for organisations. Your scope is '$SCOPE'."; config_set POLL_REPOS auto ;;
     auto-size) config_set CPUS auto; config_set MEMORY auto ;;
     mirror) [ -n "${2:-}" ] || die "usage: trackstar enable mirror <https registry url>"; config_set REGISTRY_MIRRORS "$2" ;;
+    rosetta)
+      [ "$(host_arch)" = aarch64 ] || die "Rosetta is for Apple Silicon Macs. This Mac is Intel and already runs x86-64 programs natively."
+      rosetta_installed || info "  Rosetta is not installed yet. Install it first: softwareupdate --install-rosetta --agree-to-license"
+      config_set ROSETTA 1 ;;
     "") cmd_features; return ;;
     *) die "unknown feature '$f'. Try: $FEATURES" ;;
   esac
@@ -155,6 +162,7 @@ cmd_disable() {
     auto-repos) die "to stop auto-repos, list the repos: ./trackstar config set POLL_REPOS \"owner/a owner/b\"" ;;
     auto-size) config_set CPUS 4; config_set MEMORY 6GiB ;;
     mirror) config_set REGISTRY_MIRRORS "" ;;
+    rosetta) config_set ROSETTA 0 ;;
     *) die "unknown feature '${f}'. Try: $FEATURES" ;;
   esac
 }

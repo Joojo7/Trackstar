@@ -136,6 +136,7 @@ Everything here is **off by default**. Switch one on with a single command; no c
 | `alerts` | Messages a Slack, Discord or Teams webhook on problems (token expiring, queue unreadable, rebuild failed) | `./trackstar enable alerts https://hooks...` |
 | `auto-repos` | Organisation scope: serve every active repo, no list to maintain (up to 40) | `./trackstar enable auto-repos` |
 | `mirror` | Pull Docker images through a registry mirror | `./trackstar enable mirror https://mirror.example.com` |
+| `rosetta` | Apple Silicon only: run x86-64 programs and `linux/amd64` images in the job VM | `./trackstar enable rosetta` |
 
 Alerts go out once per day per problem. The webhook URL is treated as a secret and never put on a command line.
 
@@ -148,6 +149,21 @@ Alerts go out once per day per problem. The webhook URL is treated as a secret a
 ```
 
 A bad value is rejected before it is saved. The log also records the Mac's load, free memory and swap when each job starts and ends, so a slow or failing job can be compared with how busy the Mac was. Most settings apply within one poll. Settings that change the VM itself (`CPUS`, `MEMORY`, `DISK`, `PRELOAD_IMAGES`, `REGISTRY_MIRRORS`, `EXTRA_ALLOWED_CIDRS`) say so and apply on the next `./trackstar rebuild`.
+
+### x86-64 programs on Apple Silicon
+
+On an Apple Silicon Mac the job VM is Linux **arm64**. Most things work, but anything that ships only x86-64 binaries (for example Android build tools, some SDKs, `--platform linux/amd64` images) will fail. Switch Rosetta on and they run:
+
+```sh
+softwareupdate --install-rosetta --agree-to-license   # once, if Rosetta is not installed
+./trackstar enable rosetta
+./trackstar rebuild                                    # the VM itself changes
+./trackstar doctor                                     # checks an x86-64 image really runs
+```
+
+- Off by default. On an Intel Mac it is not needed and is ignored.
+- x86-64 code runs through translation, so it is slower than native arm64. Use native arm64 builds where they exist.
+- Heavy builds (Android, Flutter) also want a bigger VM: `./trackstar config set MEMORY 16GiB` and `CPUS 6`, then `./trackstar rebuild`. Keep the build tool's own memory cap (for example Gradle's heap) well below the VM's memory.
 
 ## Resource limits
 
@@ -218,6 +234,7 @@ File: `~/.config/trackstar/config`. One `KEY=value` per line. Run `./trackstar r
 | `NOTIFY_URL` | empty | `https` webhook for alerts |
 | `WARM_SPARE` | `0` | `1` keeps one booted VM ready |
 | `REGISTRY_MIRRORS` | empty | `https` registry mirrors for job Docker, space separated |
+| `ROSETTA` | `0` | `1` runs x86-64 programs and images in the VM (Apple Silicon only) |
 
 ## How it stays secure
 

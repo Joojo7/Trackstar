@@ -2,6 +2,11 @@
 
 All notable changes to Trackstar. Format: [Keep a Changelog](https://keepachangelog.com), versions follow [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- `rosetta` feature (`trackstar enable rosetta`, setting `ROSETTA`): on Apple Silicon, turns on Lima's Rosetta support with binfmt, so x86-64 programs and `linux/amd64` images run in the job VM. Off by default; ignored on Intel Macs; stops with the install command if Rosetta is missing. `doctor` checks that Rosetta is registered and that an x86-64 image runs. Based on feedback from a user running Flutter and Android builds on Apple Silicon.
+
 ## [0.2.1] - 2026-12-05
 
 ### Added

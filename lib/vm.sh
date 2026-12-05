@@ -57,6 +57,25 @@ mirrors_script() {
   printf '%s\n' 'chown -R runner:runner /home/runner/.config'
 }
 
+ROSETTA_BINARY="${TRACKSTAR_ROSETTA_PATH:-/Library/Apple/usr/share/rosetta/rosetta}"
+
+rosetta_installed() { [ -e "$ROSETTA_BINARY" ]; }
+
+# True when the VM should run x86-64 programs: switched on, and this Mac is Apple Silicon.
+rosetta_active() { [ "$ROSETTA" = 1 ] && [ "$(host_arch)" = aarch64 ]; }
+
+# The Lima setting that turns Rosetta on. Rosetta is Apple's x86-64 translator; with binfmt on, x86-64
+# programs and `--platform linux/amd64` images just run. Intel Macs run x86-64 natively, so it is ignored there.
+rosetta_yaml() {
+  [ "$ROSETTA" = 1 ] || return 0
+  if [ "$(host_arch)" != aarch64 ]; then
+    warn "ROSETTA is on, but this Mac is Intel and runs x86-64 natively; ignoring it."
+    return 0
+  fi
+  rosetta_installed || die "Rosetta is not installed. Run: softwareupdate --install-rosetta --agree-to-license"
+  printf 'rosetta:\n  enabled: true\n  binfmt: true\n'
+}
+
 # Renders the Lima template from the config to stdout.
 vm_render_yaml() {
   local line template="$TS_ROOT/templates/base.lima.yaml.tpl"
@@ -67,6 +86,7 @@ vm_render_yaml() {
       '@NFT_RULES@') guard_nft_rules | indent_lines 6 ;;
       '@PRELOAD_IMAGES@') preload_script | indent_lines 6 ;;
       '@REGISTRY_MIRRORS@') mirrors_script | indent_lines 6 ;;
+      '@ROSETTA@') rosetta_yaml ;;
       *)
         line="${line//@CPUS@/$(resolve_cpus)}"
         line="${line//@MEMORY@/$(resolve_memory)}"
