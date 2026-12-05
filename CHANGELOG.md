@@ -21,6 +21,7 @@ All notable changes to Trackstar. Format: [Keep a Changelog](https://keepachange
 - ASCII banner and colour on a terminal (never with `NO_COLOR`, never in logs or pipes).
 - Setup accepts a GitHub URL or a bare repository name, opens a pre-filled token form, ends with a quick check and the `runs-on` line to use, and keeps a fresh base VM instead of rebuilding it.
 - A quiet base-VM build: one progress line, full output in `~/Library/Logs/trackstar/base-build.log`, shown only on failure.
+- Track Club branding, a README banner and a GitHub Pages website (`docs/`, `.github/workflows/pages.yml`), added separately by the maintainer.
 - `CHANGELOG.md` and `docs/caching-plan.md` (the plan for cache features).
 
 ### Changed
