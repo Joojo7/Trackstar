@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to Trackstar. Format: [Keep a Changelog](https://keepachangelog.com), versions follow [SemVer](https://semver.org).
+
+## [0.2.0] - 2026-12-05
+
+### Added
+- **Optional features**, all off by default, switched with `trackstar enable NAME` / `disable NAME` (list: `trackstar features`):
+  - `load-guard`: holds jobs while the Mac is low on free memory or busy (`MIN_FREE_MEMORY_MB`, `MAX_HOST_LOAD`).
+  - `auto-size`: `CPUS=auto` and `MEMORY=auto` size each job VM from the Mac's cores and RAM.
+  - `warm-spare`: keeps one booted VM ready so jobs start about 14 s sooner (`WARM_SPARE`).
+  - `alerts`: posts to a Slack, Discord or Teams webhook on token expiry (7 days), a rejected token, an unreadable queue, a failed rebuild or a failed clone (`NOTIFY_URL`). One alert per problem per day. The URL is passed to curl on stdin.
+  - `auto-repos`: `POLL_REPOS=auto` serves every active repository of the organisation (up to 40, cached for 10 minutes).
+  - `mirror`: `REGISTRY_MIRRORS` points the job Docker daemon at https registry mirrors.
+- `trackstar config`: lists every setting in plain words and marks what you changed. `config get`, `config set` and `config reset` validate a value before saving it.
+- `trackstar jobs [N]`: recent jobs that ran on this runner, with result and duration, from the GitHub API.
+- `trackstar cleanup [--all]`: removes leftover job VMs. Running jobs and the base VM are kept unless `--all` is given (the base is never removed).
+- `trackstar update`: `git pull` and restart the service on the new code.
+- `doctor` now also checks git, docker buildx, docker compose, `ghcr.io` reachability and a real container pull, inside the throwaway VM.
+- A bare `trackstar` shows the next step: setup if nothing is configured, status otherwise.
+- ASCII banner and colour on a terminal (never with `NO_COLOR`, never in logs or pipes).
+- Setup accepts a GitHub URL or a bare repository name, opens a pre-filled token form, ends with a quick check and the `runs-on` line to use, and keeps a fresh base VM instead of rebuilding it.
+- A quiet base-VM build: one progress line, full output in `~/Library/Logs/trackstar/base-build.log`, shown only on failure.
+- `CHANGELOG.md` and `docs/caching-plan.md` (the plan for cache features).
+
+### Changed
+- The service runs from a private copy in `~/.local/share/trackstar/app`, refreshed by `update`. macOS blocks background services from reading `~/Documents`, `~/Desktop` and `~/Downloads`.
+- The service re-reads its config on every poll, so `config set` applies without a restart. An invalid file is ignored and logged.
+- `status` names current problems in plain words and drops a problem once a later "started" or "recovered" line exists. The service logs `job queue readable again`.
+- `logs` collapses repeated lines (`line (x40)`) and shows the last 200 lines.
+- `doctor` retries the queue check once, because a brand-new token can take a few seconds to work.
+- `master` is now the default branch.
+
+### Fixed
+- Setup no longer exits when the repository is typed without its owner; it explains and asks again.
+- Test helper `stub_cmd` resets bash's command cache, so a stub is never skipped in favour of the real command.
+
+## [0.1.0] - 2026-12-04
+
+### Added
+- First release: a secure, disposable, self-hosted GitHub Actions runner for macOS, built on Lima.
+- One fresh VM per job, deleted afterwards. No host mounts; setup refuses to finish if the home folder is visible in the VM.
+- Jobs run as an unprivileged user with no sudo and no docker group. Docker is rootless.
+- Network guard: a kernel rule keyed on the job user blocks the Mac, the LAN, the tailnet and IPv6, while the internet and DNS work.
+- Just-in-time, one-job runner registration; the token stays in the login keychain and never enters a VM.
+- Repository and organisation scope, a time limit per job, automatic base rebuilds, orphan cleanup and a launchd service.
+- `setup`, `status`, `logs`, `doctor` (with a break-out test), `rebuild`, `pause`, `resume`, `token rotate`, `uninstall`.
+- Refuses public repositories unless explicitly allowed.
+- 57 offline tests, shellcheck clean, CI on GitHub-hosted runners only.

@@ -130,7 +130,7 @@ Each job gets a fresh VM, so there is no cache left over from the last job. That
 - `mirror`: point jobs at a registry mirror you already run. If it is on your network, also add its address to `EXTRA_ALLOWED_CIDRS`.
 - `warm-spare`: saves the VM boot time.
 
-Not built yet: a cache server run by Trackstar itself, and a cache that persists between jobs. Both weaken the one-job-one-VM rule, so they need a careful design first (see the roadmap).
+Not built yet: a cache server run by Trackstar itself, and a cache that persists between jobs. Both weaken the one-job-one-VM rule, so they are planned carefully first: [docs/caching-plan.md](docs/caching-plan.md).
 
 ## Commands
 
@@ -243,10 +243,10 @@ Measured on a an Intel Mac with Lima 2.3.
 ## Roadmap
 
 - Linux hosts (the VM layer is behind four functions: `vm_create_base`, `vm_clone`, `vm_run`, `vm_delete`)
-- A read-only pull-through registry cache run by Trackstar, and an opt-in per-repo build cache
+- Caching: measure first, then a read-only image mirror, per-repo profiles and an opt-in trust-tiered cache. See [docs/caching-plan.md](docs/caching-plan.md)
 - Different labels and sizes per repo
 - A Homebrew tap
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+MIT. See [LICENSE](LICENSE). What changed: [CHANGELOG.md](CHANGELOG.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
