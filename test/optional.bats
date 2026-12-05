@@ -173,3 +173,22 @@ setup() { load_libs; mkdir -p "$TS_STATE_DIR"; TARGET=acme; SCOPE=org; POLL_REPO
   [[ "$output" == *"PASS"*"ghcr.io is reachable"* ]]
   [[ "$output" == *"PASS"*"git is installed"* ]]
 }
+
+# ---- jobs
+@test "jobs lists only jobs with our label, newest first, reading repos in parallel" {
+  SCOPE=org; TARGET=acme; POLL_REPOS="acme/a acme/b"; LABELS=trackstar
+  gh_api() {
+    case "$2" in
+      */acme/a/actions/runs\?*|*/repos/acme/a/actions/runs\?*) echo '{"workflow_runs":[{"id":1}]}' ;;
+      */repos/acme/b/actions/runs\?*) echo '{"workflow_runs":[{"id":2}]}' ;;
+      */repos/acme/a/actions/runs/1/jobs) echo '{"jobs":[{"created_at":"2026-12-05T01:00:00Z","workflow_name":"ci","name":"unit","labels":["self-hosted","trackstar"],"conclusion":"success","started_at":"2026-12-05T01:00:00Z","completed_at":"2026-12-05T01:01:30Z"},{"created_at":"2026-12-05T01:00:00Z","workflow_name":"ci","name":"hosted","labels":["ubuntu-latest"],"conclusion":"success"}]}' ;;
+      */repos/acme/b/actions/runs/2/jobs) echo '{"jobs":[{"created_at":"2026-12-05T02:00:00Z","workflow_name":"ci","name":"e2e","labels":["trackstar"],"status":"in_progress"}]}' ;;
+    esac
+  }
+  load_config() { :; }
+  out="$(cmd_jobs 10)"
+  [[ "$out" == *"unit"* && "$out" == *"90s"* ]]
+  [[ "$out" == *"e2e"* && "$out" == *"in_progress"* ]]
+  [[ "$out" != *"hosted"* ]]
+  [ "$(printf '%s\n' "$out" | grep -n e2e | cut -d: -f1)" -lt "$(printf '%s\n' "$out" | grep -n unit | cut -d: -f1)" ]
+}

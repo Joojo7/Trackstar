@@ -2,6 +2,11 @@
 
 All notable changes to Trackstar. Format: [Keep a Changelog](https://keepachangelog.com), versions follow [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- `trackstar jobs` took about 24 s because it made one API call per run in a row. It now reads repositories and runs in parallel (about 2 s) and shows the latest 10 by default (maximum 30).
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

@@ -243,35 +243,58 @@ cmd_cleanup() {
   [ "$kept" -eq 0 ] || info "Kept $kept running job VM(s) (a job is probably using them). Use './trackstar cleanup --all' to remove those too."
 }
 
+JOBS_PARALLEL=6
+
+# Tab-separated rows (when, repo, workflow, job, result, duration) for the jobs in one run that carry our label.
+jobs_rows_for_run() { # jobs_rows_for_run REPO RUN_ID MARKER
+  local jobs
+  jobs="$(gh_api GET "/repos/$1/actions/runs/$2/jobs")" || return 0
+  printf '%s' "$jobs" | jq -r --arg repo "$1" --arg m "$3" '
+    .jobs[] | select(.labels | index($m)) |
+    [(.created_at // ""), $repo, .workflow_name, .name, (.conclusion // .status),
+     (if .completed_at and .started_at then (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) | tostring + "s") else "-" end)] | @tsv'
+}
+
+# One repository: its latest runs, their jobs fetched a few at a time. Rows go to $3.
+jobs_rows_for_repo() { # jobs_rows_for_repo REPO LIMIT OUTFILE
+  local repo="$1" limit="$2" out="$3" runs run_id n=0 dir
+  runs="$(gh_api GET "/repos/$repo/actions/runs?per_page=$limit")" || { warn "could not read $repo (HTTP $GH_LAST_STATUS)"; return 0; }
+  dir="$(mktemp -d)"
+  for run_id in $(printf '%s' "$runs" | jq -r '.workflow_runs[].id'); do
+    jobs_rows_for_run "$repo" "$run_id" "$(config_marker_label)" >"$dir/$run_id" &
+    n=$((n + 1))
+    if [ $((n % JOBS_PARALLEL)) -eq 0 ]; then wait; fi
+  done
+  wait
+  cat "$dir"/* >"$out" 2>/dev/null || : >"$out"
+  rm -rf "$dir"
+}
+
 # jobs [N]: the last N jobs that ran (or are waiting) on this runner, from GitHub.
+# Repositories and runs are read in parallel, so it takes a few seconds, not a minute.
 cmd_jobs() {
   load_config
-  local limit="${1:-15}" repo marker run_id runs jobs shown=0 rows=""
+  local limit="${1:-10}" repo marker dir rows
   config_is_uint "$limit" || die "usage: trackstar jobs [how-many]"
+  [ "$limit" -le 30 ] || limit=30
   marker="$(config_marker_label)"
+  dir="$(mktemp -d)"
   while IFS= read -r repo; do
     [ -n "$repo" ] || continue
-    runs="$(gh_api GET "/repos/$repo/actions/runs?per_page=10")" || { warn "could not read $repo (HTTP $GH_LAST_STATUS)"; continue; }
-    for run_id in $(printf '%s' "$runs" | jq -r '.workflow_runs[].id'); do
-      jobs="$(gh_api GET "/repos/$repo/actions/runs/$run_id/jobs")" || continue
-      rows="$rows$(printf '%s' "$jobs" | jq -r --arg repo "$repo" --arg m "$marker" '
-        .jobs[] | select(.labels | index($m)) |
-        [(.created_at // ""), $repo, .workflow_name, .name, (.conclusion // .status),
-         (if .completed_at and .started_at then (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) | tostring + "s") else "-" end)] | @tsv')
-"
-    done
+    jobs_rows_for_repo "$repo" "$limit" "$dir/$(printf '%s' "$repo" | tr '/' '_')" &
   done <<<"$(queue_repos)"
+  wait
+  rows="$(cat "$dir"/* 2>/dev/null | sort -r | head -n "$limit")"
+  rm -rf "$dir"
   ui_heading "Recent jobs on this runner (label '$marker')"
-  printf '%s' "$rows" | sort -r | head -n "$limit" | while IFS="$(printf '\t')" read -r when repo workflow name result duration; do
-    [ -n "$when" ] || continue
-    shown=1
+  [ -n "$rows" ] || { info "  none yet"; return 0; }
+  printf '%s\n' "$rows" | while IFS="$(printf '\t')" read -r when repo workflow name result duration; do
     case "$result" in
       success) result="${C_GREEN}success${C_RESET}" ;;
       failure | cancelled | timed_out) result="${C_RED}${result}${C_RESET}" ;;
     esac
     printf '  %s  %-24s %-18s %-18s %s  %s\n' "${when%Z}" "$repo" "$workflow" "$name" "$result" "$duration"
   done
-  [ -n "$rows" ] || info "  none yet"
 }
 
 cmd_pause() { ensure_dirs; touch "$TS_PAUSE_FILE"; info "Paused: running jobs finish, no new ones start."; }
