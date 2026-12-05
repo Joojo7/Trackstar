@@ -192,3 +192,9 @@ setup() { load_libs; mkdir -p "$TS_STATE_DIR"; TARGET=acme; SCOPE=org; POLL_REPO
   [[ "$out" != *"hosted"* ]]
   [ "$(printf '%s\n' "$out" | grep -n e2e | cut -d: -f1)" -lt "$(printf '%s\n' "$out" | grep -n unit | cut -d: -f1)" ]
 }
+
+@test "the host snapshot reports load, free memory and swap" {
+  host_load() { echo 7; }; host_free_memory_mb() { echo 6579; }
+  sysctl() { echo "total = 9216.00M  used = 7764.50M  free = 1451.50M  (encrypted)"; }
+  [ "$(host_snapshot)" = "load 7, free 6579 MB, swap used 7764 MB" ]
+}

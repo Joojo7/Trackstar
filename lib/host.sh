@@ -54,3 +54,9 @@ host_has_headroom() {
   fi
   return 0
 }
+
+# Swap in use, in MB. High swap while jobs run means the Mac is short of RAM and the VM is being paged.
+host_swap_used_mb() { sysctl -n vm.swapusage 2>/dev/null | awk '{ for (i = 1; i <= NF; i++) if ($i == "used") { v = $(i + 2); sub(/M.*/, "", v); printf "%d\n", v; exit } }'; }
+
+# One line describing how busy the Mac is, for the log: "load 7, free 6579 MB, swap used 7764 MB".
+host_snapshot() { printf 'load %s, free %s MB, swap used %s MB\n' "$(host_load)" "$(host_free_memory_mb)" "$(host_swap_used_mb)"; }

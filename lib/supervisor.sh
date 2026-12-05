@@ -71,7 +71,7 @@ run_one_job() (
     notify_once clone-failed "A job could not start: cloning the base VM failed. Run 'trackstar doctor' on the Mac."
     exit 1
   fi
-  log "job VM $vm started"
+  log "job VM $vm started ($(host_snapshot))"
   # The watchdog stops the VM if the job runs past MAX_JOB_MINUTES.
   (
     sleep $((MAX_JOB_MINUTES * 60))
@@ -83,7 +83,7 @@ run_one_job() (
   pkill -P "$watchdog" 2>/dev/null || true
   kill "$watchdog" 2>/dev/null || true
   vm_stop "$vm"
-  log "job VM $vm finished"
+  log "job VM $vm finished ($(host_snapshot))"
 )
 
 # Space separated list of the PIDs from $1 that are still alive.
