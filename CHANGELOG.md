@@ -2,10 +2,14 @@
 
 All notable changes to Trackstar. Format: [Keep a Changelog](https://keepachangelog.com), versions follow [SemVer](https://semver.org).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-05
 
 ### Added
 - The log now records the Mac's load, free memory and swap use when each job starts and finishes, so slow or failing jobs can be matched against how busy the Mac was.
+
+### Changed
+- Source files, tests and docs contain no personal paths, email addresses or machine details; a test enforces it.
+- Docs describe hardware generically.
 
 ### Fixed
 - `trackstar jobs` took about 24 s because it made one API call per run in a row. It now reads repositories and runs in parallel (about 2 s) and shows the latest 10 by default (maximum 30).

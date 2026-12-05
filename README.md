@@ -147,7 +147,7 @@ Alerts go out once per day per problem. The webhook URL is treated as a secret a
 ./trackstar config reset POLL_SECONDS
 ```
 
-A bad value is rejected before it is saved. Most settings apply within one poll. Settings that change the VM itself (`CPUS`, `MEMORY`, `DISK`, `PRELOAD_IMAGES`, `REGISTRY_MIRRORS`, `EXTRA_ALLOWED_CIDRS`) say so and apply on the next `./trackstar rebuild`.
+A bad value is rejected before it is saved. The log also records the Mac's load, free memory and swap when each job starts and ends, so a slow or failing job can be compared with how busy the Mac was. Most settings apply within one poll. Settings that change the VM itself (`CPUS`, `MEMORY`, `DISK`, `PRELOAD_IMAGES`, `REGISTRY_MIRRORS`, `EXTRA_ALLOWED_CIDRS`) say so and apply on the next `./trackstar rebuild`.
 
 ## Resource limits
 
@@ -264,11 +264,13 @@ After a reboot or wake, the service restarts by itself and removes any leftover 
 | A job cannot reach something on your LAN | That is the guard working. Add the address to `EXTRA_ALLOWED_CIDRS`, then `./trackstar rebuild` |
 | Homebrew has no Lima for your Mac | Setup installs Lima from its release archive instead |
 | Log shows "Operation not permitted" | macOS blocks background services from `~/Documents`, `~/Desktop` and `~/Downloads`. Update Trackstar, then run `./trackstar setup --yes --no-base`: the service now runs from a private copy in `~/.local/share/trackstar/app`. After any `git pull`, run it again to refresh the copy |
+| Jobs are slow, or tests time out | The Mac is probably short of RAM or CPU. Each job start and end in `./trackstar logs` shows `load`, `free` memory and `swap used`. High swap means the VM is being paged. Free memory, lower `MEMORY`, close heavy apps, or run `./trackstar enable load-guard` |
+| `./trackstar jobs` is slow | Update (`./trackstar update`). It now reads in parallel and takes a few seconds |
 | Out of disk | Each VM can use up to `DISK`. Lower it, or free space, then `./trackstar rebuild` |
 
 ## Speed
 
-Measured on a an Intel Mac with Lima 2.3.
+Measured on an Intel Mac with Lima 2.3.
 
 - A clone boots in about 14 seconds.
 - A cached container starts in under 1 second.

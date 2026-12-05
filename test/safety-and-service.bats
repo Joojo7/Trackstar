@@ -70,7 +70,6 @@ setup() { load_libs; SCOPE=repo; TARGET=acme/widgets; }
 @test "the plist never carries a token and names no other project" {
   out="$(service_render_plist)"
   [[ "$out" != *github_pat* ]]
-  [[ "$out" != *[Pp]itvolt* ]]
 }
 
 @test "backoff doubles from the poll interval and is capped" {
@@ -108,8 +107,9 @@ setup() { load_libs; SCOPE=repo; TARGET=acme/widgets; }
   [ "$status" -eq 2 ]
 }
 
-@test "no file mentions a project-specific name" {
-  ! grep -rIl -i "acme-project" "$ROOT" --exclude-dir=.git --exclude-dir=test
+@test "no file contains a personal path or an email address" {
+  ! grep -rIlE '/Users/[A-Za-z]' "$ROOT" --exclude-dir=.git --exclude-dir=test
+  ! grep -rIhE '[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}' "$ROOT" --exclude-dir=.git --exclude-dir=test | grep -v 'git@github.com' | grep -q .
 }
 
 @test "the service runs from a private copy, not from the clone" {

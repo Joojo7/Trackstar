@@ -115,7 +115,7 @@ Each phase ships on its own, behind a feature switch that is off by default, wit
 ## Open questions for the owner
 
 1. Which repositories have the slowest builds, and what dominates them: image pulls, layer builds or dependency installs?
-2. How much disk may caching use on this Mac? (each base VM is about 5 to 8 GB.)
+2. How much disk may caching use on the host? (Each base VM is about 5 to 8 GB.)
 3. Is Docker Hub the main source, or also ghcr.io and a private registry?
 4. Is a fork-PR trust tier needed at all? (If every repo is private and only trusted people can open PRs, Option C
    gets much simpler.)

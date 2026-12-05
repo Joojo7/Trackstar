@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Shared helpers: logging, prompts, paths. Written for bash 3.2 (macOS default).
 
-TS_VERSION="0.2.0"
+TS_VERSION="0.2.1"
 
 TS_CONFIG_DIR="${TRACKSTAR_CONFIG_DIR:-$HOME/.config/trackstar}"
 TS_CONFIG_FILE="$TS_CONFIG_DIR/config"
