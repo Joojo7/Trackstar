@@ -47,6 +47,16 @@ preload_script() {
   done
 }
 
+# Lines that point the job user's rootless Docker daemon at registry mirrors (REGISTRY_MIRRORS).
+mirrors_script() {
+  local mirror list=""
+  for mirror in $REGISTRY_MIRRORS; do list="${list:+$list, }\"$mirror\""; done
+  [ -n "$list" ] || return 0
+  printf '%s\n' 'sudo -u runner -H mkdir -p /home/runner/.config/docker'
+  printf "printf '%%s\\n' '{\"registry-mirrors\": [%s]}' >/home/runner/.config/docker/daemon.json\n" "$list"
+  printf '%s\n' 'chown -R runner:runner /home/runner/.config'
+}
+
 # Renders the Lima template from the config to stdout.
 vm_render_yaml() {
   local line template="$TS_ROOT/templates/base.lima.yaml.tpl"
@@ -56,9 +66,10 @@ vm_render_yaml() {
     case "$line" in
       '@NFT_RULES@') guard_nft_rules | indent_lines 6 ;;
       '@PRELOAD_IMAGES@') preload_script | indent_lines 6 ;;
+      '@REGISTRY_MIRRORS@') mirrors_script | indent_lines 6 ;;
       *)
-        line="${line//@CPUS@/$CPUS}"
-        line="${line//@MEMORY@/$MEMORY}"
+        line="${line//@CPUS@/$(resolve_cpus)}"
+        line="${line//@MEMORY@/$(resolve_memory)}"
         line="${line//@DISK@/$DISK}"
         printf '%s\n' "$line"
         ;;

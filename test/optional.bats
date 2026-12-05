@@ -1,0 +1,175 @@
+#!/usr/bin/env bats
+load helpers
+setup() { load_libs; mkdir -p "$TS_STATE_DIR"; TARGET=acme; SCOPE=org; POLL_REPOS="acme/a"; }
+
+# ---- auto sizing and load-awareness
+@test "CPUS=auto is half the cores, between 2 and 8" {
+  CPUS=auto
+  host_cpu_count() { echo 12; }; [ "$(resolve_cpus)" = 6 ]
+  host_cpu_count() { echo 2; };  [ "$(resolve_cpus)" = 2 ]
+  host_cpu_count() { echo 64; }; [ "$(resolve_cpus)" = 8 ]
+  CPUS=3; [ "$(resolve_cpus)" = 3 ]
+}
+
+@test "MEMORY=auto is a quarter of RAM, between 4 and 8 GiB" {
+  MEMORY=auto
+  host_mem_gib() { echo 16; };  [ "$(resolve_memory)" = 4GiB ]
+  host_mem_gib() { echo 32; };  [ "$(resolve_memory)" = 8GiB ]
+  host_mem_gib() { echo 128; }; [ "$(resolve_memory)" = 8GiB ]
+  MEMORY=6GiB; [ "$(resolve_memory)" = 6GiB ]
+}
+
+@test "the load guard holds jobs when memory is low or the Mac is busy, and is off by default" {
+  host_has_headroom
+  MIN_FREE_MEMORY_MB=2000
+  TRACKSTAR_FREE_MB=1000 run host_has_headroom; [ "$status" -eq 1 ]
+  TRACKSTAR_FREE_MB=3000 run host_has_headroom; [ "$status" -eq 0 ]
+  MIN_FREE_MEMORY_MB=0; MAX_HOST_LOAD=8
+  TRACKSTAR_LOAD=20 run host_has_headroom; [ "$status" -eq 1 ]
+  TRACKSTAR_LOAD=3 run host_has_headroom; [ "$status" -eq 0 ]
+}
+
+@test "the rendered VM template uses the resolved size" {
+  CPUS=auto; MEMORY=auto
+  host_cpu_count() { echo 12; }; host_mem_gib() { echo 32; }
+  out="$(vm_render_yaml)"
+  [[ "$out" == *"cpus: 6"* ]]
+  [[ "$out" == *"memory: 8GiB"* ]]
+}
+
+# ---- registry mirrors
+@test "registry mirrors are written for the job user's Docker daemon" {
+  REGISTRY_MIRRORS="https://mirror.example.com https://m2.example.com"
+  out="$(vm_render_yaml)"
+  [[ "$out" == *'registry-mirrors'* ]]
+  [[ "$out" == *'"https://mirror.example.com", "https://m2.example.com"'* ]]
+  REGISTRY_MIRRORS=""
+  out="$(vm_render_yaml)"
+  [[ "$out" != *'registry-mirrors'* ]]
+}
+
+# ---- validation of the new settings
+@test "new settings are validated" {
+  for bad in "NOTIFY_URL=http://x.example/hook" 'WARM_SPARE=2' 'MEMORY=lots' 'CPUS=many' 'MIN_FREE_MEMORY_MB=-1' 'REGISTRY_MIRRORS=http://m' 'DISK=big'; do
+    config_defaults; TARGET=acme; SCOPE=org; POLL_REPOS="acme/a"
+    printf -v "${bad%%=*}" '%s' "${bad#*=}"
+    run config_validate
+    [ "$status" -ne 0 ] || { echo "accepted: $bad"; return 1; }
+  done
+  config_defaults; TARGET=acme; SCOPE=org; POLL_REPOS=auto; CPUS=auto; MEMORY=auto; WARM_SPARE=1; NOTIFY_URL=https://hooks.example.com/x
+  config_validate
+}
+
+# ---- org repo discovery
+@test "POLL_REPOS=auto lists active org repos, skips archived, and caches" {
+  POLL_REPOS=auto
+  calls=0
+  gh_api() { calls=$((calls + 1)); echo "$calls" >"$BATS_TEST_TMPDIR/calls"; echo '[{"full_name":"acme/a","archived":false,"disabled":false},{"full_name":"acme/old","archived":true,"disabled":false},{"full_name":"acme/b","archived":false,"disabled":false}]'; }
+  [ "$(queue_repos)" = "$(printf 'acme/a\nacme/b')" ]
+  [ "$(queue_repos)" = "$(printf 'acme/a\nacme/b')" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/calls")" = 1 ]
+}
+
+# ---- alerts
+@test "alerts go to the webhook with the URL on stdin, never in argv" {
+  NOTIFY_URL="https://hooks.example.com/SECRETPATH"
+  stub_cmd curl 'cat >"$BATS_TEST_TMPDIR/curl-stdin"; echo "$@" >"$BATS_TEST_TMPDIR/curl-args"'
+  notify "hello"
+  grep -q SECRETPATH "$BATS_TEST_TMPDIR/curl-stdin"
+  ! grep -q SECRETPATH "$BATS_TEST_TMPDIR/curl-args"
+  grep -q "hello" "$BATS_TEST_TMPDIR/curl-args"
+}
+
+@test "alerts are off without a URL and are sent once per day per problem" {
+  NOTIFY_URL=""
+  stub_cmd curl 'echo x >>"$BATS_TEST_TMPDIR/sent"'
+  notify_once k "m"
+  [ ! -f "$BATS_TEST_TMPDIR/sent" ]
+  NOTIFY_URL="https://hooks.example.com/x"
+  notify_once k "m"; notify_once k "m"
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/sent" | tr -d ' ')" = 1 ]
+  notify_clear k
+  notify_once k "m"
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/sent" | tr -d ' ')" = 2 ]
+}
+
+@test "token expiry is counted in whole days" {
+  in5="$(date -u -v+5d '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null || date -u -d '+5 days' '+%Y-%m-%d %H:%M:%S UTC')"
+  [ "$(expiry_days_left "$in5")" -ge 4 ]
+  [ -z "$(expiry_days_left none)" ]
+}
+
+# ---- warm spare
+@test "a warm spare is handed out once, and only if it still exists" {
+  vm_exists() { [ "$1" = trackstar-job-spare-1 ]; }
+  [ -z "$(spare_take 2>/dev/null || true)" ]
+  echo trackstar-job-spare-1 >"$(spare_file)"
+  [ "$(spare_take)" = trackstar-job-spare-1 ]
+  run spare_take; [ "$status" -ne 0 ]
+  echo gone >"$(spare_file)"
+  run spare_take; [ "$status" -ne 0 ]
+}
+
+@test "discarding the spare deletes its VM" {
+  deleted=""; vm_delete() { deleted="$1"; }
+  echo trackstar-job-spare-2 >"$(spare_file)"
+  spare_discard
+  [ "$deleted" = trackstar-job-spare-2 ]
+  [ ! -f "$(spare_file)" ]
+}
+
+# ---- friendly settings layer
+@test "config set validates before saving and keeps the old value on error" {
+  config_write
+  run config_set WARM_SPARE 5
+  [ "$status" -ne 0 ]
+  [ "$WARM_SPARE" = 0 ]
+  grep -q '^WARM_SPARE=0$' "$TS_CONFIG_FILE"
+  config_set WARM_SPARE 1 >/dev/null
+  grep -q '^WARM_SPARE=1$' "$TS_CONFIG_FILE"
+}
+
+@test "config set says when a rebuild is needed" {
+  config_write
+  out="$(config_set MEMORY 8GiB)"
+  [[ "$out" == *"./trackstar rebuild"* ]]
+  out="$(config_set POLL_SECONDS 45)"
+  [[ "$out" == *"No restart needed"* ]]
+}
+
+@test "enable and disable switch features by plain name" {
+  config_write; load_config() { :; }
+  cmd_enable warm-spare >/dev/null; [ "$WARM_SPARE" = 1 ]; feature_is_on warm-spare
+  cmd_enable load-guard >/dev/null; [ "$MIN_FREE_MEMORY_MB" -gt 0 ]; feature_is_on load-guard
+  cmd_enable auto-size >/dev/null; [ "$CPUS" = auto ]
+  cmd_enable alerts https://hooks.example.com/x >/dev/null; feature_is_on alerts
+  cmd_enable auto-repos >/dev/null; [ "$POLL_REPOS" = auto ]
+  spare_discard() { :; }
+  cmd_disable warm-spare >/dev/null; [ "$WARM_SPARE" = 0 ]
+  cmd_disable alerts >/dev/null; [ -z "$NOTIFY_URL" ]
+  run cmd_enable nonsense; [ "$status" -ne 0 ]
+  run cmd_enable alerts; [ "$status" -ne 0 ]
+}
+
+@test "every setting has a plain-language description" {
+  for k in $TS_CONFIG_KEYS; do [ -n "$(setting_help "$k")" ] || { echo "no help for $k"; return 1; }; done
+}
+
+@test "the supervisor ignores an invalid config instead of dying" {
+  config_write
+  config_set WARM_SPARE 1 >/dev/null
+  printf 'WARM_SPARE=banana\n' >>"$TS_CONFIG_FILE"
+  config_reload
+  [ "$WARM_SPARE" = 1 ]
+  TS_LOG_FILE="$BATS_TEST_TMPDIR/l"; : >"$TS_LOG_FILE"
+}
+
+# ---- doctor capability checks
+@test "doctor reports missing capabilities" {
+  DOCTOR_FAILS=0
+  fake_runner() { case "$1" in *buildx*) return 1 ;; *ghcr.io*) echo 401 ;; *) return 0 ;; esac; }
+  run doctor_capabilities fake_runner
+  [[ "$output" == *"FAIL"*"buildx"* ]]
+  [[ "$output" == *"PASS"*"ghcr.io is reachable"* ]]
+  [[ "$output" == *"PASS"*"git is installed"* ]]
+}

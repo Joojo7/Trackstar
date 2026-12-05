@@ -6,7 +6,7 @@ set -euo pipefail
 TS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export TS_ROOT
 
-for lib in common ui config github guard safety vm install-lima service supervisor doctor commands; do
+for lib in common ui host notify config github guard safety vm install-lima service supervisor doctor commands settings; do
   # shellcheck source=/dev/null
   . "$TS_ROOT/lib/$lib.sh"
 done
@@ -15,8 +15,12 @@ config_defaults
 ui_init
 
 main() {
-  local cmd="${1:-help}"
-  [ $# -eq 0 ] || shift
+  local cmd="${1:-}"
+  if [ -z "$cmd" ]; then
+    if [ -f "$TS_CONFIG_FILE" ]; then cmd=status; else ui_banner; printf 'Not set up yet. Run:  %s./trackstar setup%s\n(or ./trackstar help to see everything)\n' "$C_BOLD" "$C_RESET"; exit 0; fi
+  else
+    shift
+  fi
   case "$cmd" in
     setup) cmd_setup "$@" ;;
     update) cmd_update ;;
@@ -25,6 +29,11 @@ main() {
     doctor) cmd_doctor "$@" ;;
     rebuild) cmd_rebuild ;;
     cleanup) cmd_cleanup "$@" ;;
+    config) cmd_config "$@" ;;
+    features) cmd_features ;;
+    enable) cmd_enable "$@" ;;
+    disable) cmd_disable "$@" ;;
+    jobs) cmd_jobs "$@" ;;
     pause) cmd_pause ;;
     resume) cmd_resume ;;
     token) cmd_token "$@" ;;

@@ -79,11 +79,67 @@ runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
 - To use the Mac, set the repository variable `RUNS_ON` to `["self-hosted","linux","x64","trackstar"]` (`arm64` on Apple Silicon).
 - To go back to GitHub's runners, delete the variable.
 
+## Optional extras
+
+Everything here is **off by default**. Switch one on with a single command; no config editing, no restart.
+
+```sh
+./trackstar features                 # see what is available and what is on
+./trackstar enable load-guard        # then: ./trackstar disable load-guard
+```
+
+| Feature | What it does | Turn on |
+|---|---|---|
+| `load-guard` | Holds jobs while the Mac is low on memory or busy, so your Mac never slows down | `./trackstar enable load-guard` |
+| `auto-size` | Sizes each job VM from this Mac's cores and RAM | `./trackstar enable auto-size` |
+| `warm-spare` | Keeps one VM booted so jobs start about 14 s sooner. Costs idle RAM | `./trackstar enable warm-spare` |
+| `alerts` | Messages a Slack, Discord or Teams webhook on problems (token expiring, queue unreadable, rebuild failed) | `./trackstar enable alerts https://hooks...` |
+| `auto-repos` | Organisation scope: serve every active repo, no list to maintain (up to 40) | `./trackstar enable auto-repos` |
+| `mirror` | Pull Docker images through a registry mirror | `./trackstar enable mirror https://mirror.example.com` |
+
+Alerts go out once per day per problem. The webhook URL is treated as a secret and never put on a command line.
+
+### Changing any setting
+
+```sh
+./trackstar config                   # every setting, what it does, and what you changed
+./trackstar config set POLL_SECONDS 60
+./trackstar config reset POLL_SECONDS
+```
+
+A bad value is rejected before it is saved. Most settings apply within one poll. Settings that change the VM itself (`CPUS`, `MEMORY`, `DISK`, `PRELOAD_IMAGES`, `REGISTRY_MIRRORS`, `EXTRA_ALLOWED_CIDRS`) say so and apply on the next `./trackstar rebuild`.
+
+## Resource limits
+
+Limits are set at the VM boundary by the hypervisor (Apple's Virtualization.framework, through Lima). There are no cgroups on the Mac side and no `/dev/kvm` (that is Linux only).
+
+- **CPUS**: how many virtual CPUs the VM has. It cannot use more than that.
+- **MEMORY**: a hard cap on the VM's RAM.
+- **DISK**: a hard cap on the VM's disk (sparse, so it only uses what is written).
+- **MAX_JOB_MINUTES**: a watchdog stops a job that runs too long.
+- The service runs at low priority (`Nice 10`, background), so the Mac's own work comes first.
+- **load-guard** adds a check before each job: no job starts if the Mac is short of free memory.
+
+## Speeding up builds
+
+Each job gets a fresh VM, so there is no cache left over from the last job. That is the point, but it makes builds slower. What works today:
+
+- `actions/cache` works as normal (it goes over the internet).
+- Docker layers: `cache-from` and `cache-to` with `type=registry` in `docker/build-push-action`.
+- `PRELOAD_IMAGES`: bake the images you use most into the base VM (`./trackstar config set PRELOAD_IMAGES "node:22 postgres:16"`, then `./trackstar rebuild`).
+- `mirror`: point jobs at a registry mirror you already run. If it is on your network, also add its address to `EXTRA_ALLOWED_CIDRS`.
+- `warm-spare`: saves the VM boot time.
+
+Not built yet: a cache server run by Trackstar itself, and a cache that persists between jobs. Both weaken the one-job-one-VM rule, so they need a careful design first (see the roadmap).
+
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `./trackstar setup` | First-time setup |
+| `./trackstar config` | Show every setting in plain words. `config set KEY VALUE` changes one and applies it live |
+| `./trackstar features` | List the optional extras. `enable NAME` / `disable NAME` switch them |
+| `./trackstar jobs` | Recent jobs on this runner: result and how long they took |
 | `./trackstar update` | `git pull` and restart the service on the new code |
 | `./trackstar status` | Service state, running jobs, base VM age, token expiry, recent jobs |
 | `./trackstar logs` | Show the log (`-f` to follow) |
@@ -106,10 +162,10 @@ File: `~/.config/trackstar/config`. One `KEY=value` per line. Run `./trackstar r
 |---|---|---|
 | `SCOPE` | `repo` | `repo` or `org` |
 | `TARGET` | | `owner/repo`, or the org name |
-| `POLL_REPOS` | | Org scope only: repos to watch, as `owner/repo`, space separated |
+| `POLL_REPOS` | | Org scope only: repos to watch, as `owner/repo`, space separated, or `auto` for all |
 | `LABELS` | `trackstar` | Your label. `self-hosted`, `linux` and `x64`/`arm64` are added for you |
-| `CPUS` | `4` | CPUs per VM |
-| `MEMORY` | `6GiB` | RAM per VM |
+| `CPUS` | `4` | CPUs per VM, or `auto` |
+| `MEMORY` | `6GiB` | RAM per VM, or `auto` |
 | `DISK` | `30GiB` | Disk per VM |
 | `CONCURRENCY` | `1` | Jobs at the same time |
 | `MAX_JOB_MINUTES` | `120` | A job is stopped after this long |
@@ -117,6 +173,11 @@ File: `~/.config/trackstar/config`. One `KEY=value` per line. Run `./trackstar r
 | `POLL_SECONDS` | `30` | How often to check the queue (minimum 5) |
 | `EXTRA_ALLOWED_CIDRS` | empty | IPv4 ranges jobs may reach, for example `192.168.1.50/32` |
 | `PRELOAD_IMAGES` | empty | Images to pre-pull into the base VM, for example `postgres:16` |
+| `MIN_FREE_MEMORY_MB` | `0` | Hold jobs below this much free memory (0 = off). See `load-guard` |
+| `MAX_HOST_LOAD` | `0` | Hold jobs above this load average (0 = off) |
+| `NOTIFY_URL` | empty | `https` webhook for alerts |
+| `WARM_SPARE` | `0` | `1` keeps one booted VM ready |
+| `REGISTRY_MIRRORS` | empty | `https` registry mirrors for job Docker, space separated |
 
 ## How it stays secure
 
@@ -182,7 +243,7 @@ Measured on a an Intel Mac with Lima 2.3.
 ## Roadmap
 
 - Linux hosts (the VM layer is behind four functions: `vm_create_base`, `vm_clone`, `vm_run`, `vm_delete`)
-- Discover org repos automatically
+- A read-only pull-through registry cache run by Trackstar, and an opt-in per-repo build cache
 - Different labels and sizes per repo
 - A Homebrew tap
 

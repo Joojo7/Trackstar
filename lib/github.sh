@@ -66,11 +66,26 @@ jit_endpoint() {
   esac
 }
 
+AUTO_REPOS_MAX=40
+AUTO_REPOS_TTL=600
+
+# Every active repository of the organisation, as owner/repo lines. Cached for ten minutes.
+org_repos_auto() {
+  local cache="$TS_STATE_DIR/org-repos" now mtime out
+  now="$(date +%s)"
+  mtime="$(stat -c %Y "$cache" 2>/dev/null || stat -f %m "$cache" 2>/dev/null || echo 0)"
+  if [ -s "$cache" ] && [ $((now - mtime)) -lt "$AUTO_REPOS_TTL" ]; then cat "$cache"; return 0; fi
+  out="$(gh_api GET "/orgs/$TARGET/repos?type=all&per_page=100")" || { [ -s "$cache" ] && cat "$cache"; return 0; }
+  printf '%s' "$out" | jq -r '.[] | select(.archived | not) | select(.disabled | not) | .full_name' | head -n "$AUTO_REPOS_MAX" >"$cache"
+  cat "$cache"
+}
+
 # Repositories whose queue is watched, one per line.
 queue_repos() {
   case "$SCOPE" in
     repo) printf '%s\n' "$TARGET" ;;
-    org) printf '%s\n' "$POLL_REPOS" | tr ' ' '\n' ;;
+    org)
+      if [ "$POLL_REPOS" = auto ]; then org_repos_auto; else printf '%s\n' "$POLL_REPOS" | tr ' ' '\n'; fi ;;
   esac
 }
 

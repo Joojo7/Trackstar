@@ -64,6 +64,7 @@ provision:
       systemctl daemon-reload
       systemctl enable --now runner-guard.service
 
+@REGISTRY_MIRRORS@
       # Rootless Docker owned by the runner user, started at boot (linger).
       loginctl enable-linger runner
       for _ in $(seq 1 30); do [ -S "/run/user/$uid/bus" ] && break; sleep 1; done

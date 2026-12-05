@@ -243,6 +243,37 @@ cmd_cleanup() {
   [ "$kept" -eq 0 ] || info "Kept $kept running job VM(s) (a job is probably using them). Use './trackstar cleanup --all' to remove those too."
 }
 
+# jobs [N]: the last N jobs that ran (or are waiting) on this runner, from GitHub.
+cmd_jobs() {
+  load_config
+  local limit="${1:-15}" repo marker run_id runs jobs shown=0 rows=""
+  config_is_uint "$limit" || die "usage: trackstar jobs [how-many]"
+  marker="$(config_marker_label)"
+  while IFS= read -r repo; do
+    [ -n "$repo" ] || continue
+    runs="$(gh_api GET "/repos/$repo/actions/runs?per_page=10")" || { warn "could not read $repo (HTTP $GH_LAST_STATUS)"; continue; }
+    for run_id in $(printf '%s' "$runs" | jq -r '.workflow_runs[].id'); do
+      jobs="$(gh_api GET "/repos/$repo/actions/runs/$run_id/jobs")" || continue
+      rows="$rows$(printf '%s' "$jobs" | jq -r --arg repo "$repo" --arg m "$marker" '
+        .jobs[] | select(.labels | index($m)) |
+        [(.created_at // ""), $repo, .workflow_name, .name, (.conclusion // .status),
+         (if .completed_at and .started_at then (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) | tostring + "s") else "-" end)] | @tsv')
+"
+    done
+  done <<<"$(queue_repos)"
+  ui_heading "Recent jobs on this runner (label '$marker')"
+  printf '%s' "$rows" | sort -r | head -n "$limit" | while IFS="$(printf '\t')" read -r when repo workflow name result duration; do
+    [ -n "$when" ] || continue
+    shown=1
+    case "$result" in
+      success) result="${C_GREEN}success${C_RESET}" ;;
+      failure | cancelled | timed_out) result="${C_RED}${result}${C_RESET}" ;;
+    esac
+    printf '  %s  %-24s %-18s %-18s %s  %s\n' "${when%Z}" "$repo" "$workflow" "$name" "$result" "$duration"
+  done
+  [ -n "$rows" ] || info "  none yet"
+}
+
 cmd_pause() { ensure_dirs; touch "$TS_PAUSE_FILE"; info "Paused: running jobs finish, no new ones start."; }
 cmd_resume() { rm -f "$TS_PAUSE_FILE"; info "Resumed."; }
 
@@ -285,6 +316,9 @@ Usage: trackstar <command>
   logs         Show the log (-f to follow)
   doctor       Check everything, including a break-out test in a throwaway VM (--quick skips it)
   rebuild      Rebuild the base VM (also happens automatically every REBUILD_DAYS)
+  jobs         Recent jobs that ran on this runner (result and how long)
+  config       Show or change settings: config set KEY VALUE (applies live, no restart)
+  features     Optional extras, on or off: enable / disable NAME
   cleanup      Remove leftover job VMs (--all also removes running ones)
   pause        Stop starting new jobs     resume   Start them again
   token rotate Replace the stored token

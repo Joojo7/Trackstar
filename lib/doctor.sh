@@ -66,6 +66,17 @@ doctor_service() {
   fi
 }
 
+# What jobs need to work, checked as the job user. $1 is the function that runs a command in the VM.
+doctor_capabilities() {
+  local run="$1" out
+  d_check "git is installed" "$run" 'git --version'
+  d_check "docker buildx is installed" "$run" 'set -a; . ~/actions-runner/.env; docker buildx version'
+  d_check "docker compose is installed" "$run" 'set -a; . ~/actions-runner/.env; docker compose version'
+  out="$("$run" 'curl -s -o /dev/null -m 15 -w "%{http_code}" https://ghcr.io/v2/' 2>/dev/null || true)"
+  case "$out" in 200 | 401) d_pass "ghcr.io is reachable (image pushes can work)" ;; *) d_fail "ghcr.io is not reachable (got '${out:-nothing}')" ;; esac
+  d_check "a container image can be pulled and run" "$run" 'set -a; . ~/actions-runner/.env; docker run --rm hello-world'
+}
+
 # The break-out test: from a throwaway clone, as the job user.
 doctor_isolation() {
   info "Isolation (throwaway clone of the base VM)"
@@ -85,6 +96,7 @@ doctor_isolation() {
   if [ "$out" = 200 ]; then d_pass "jobs can reach the internet"; else d_fail "jobs cannot reach the internet"; fi
   out="$(as_runner 'set -a; . ~/actions-runner/.env; docker info --format "{{.SecurityOptions}}"' 2>/dev/null)"
   case "$out" in *rootless*) d_pass "Docker is rootless" ;; *) d_fail "Docker is not rootless ($out)" ;; esac
+  doctor_capabilities as_runner
   out="$(as_runner 'set -a; . ~/actions-runner/.env; docker run --rm --network=host alpine sh -c "wget -q -T 5 -O /dev/null http://192.168.5.2:80 && echo REACHED || echo blocked"' 2>/dev/null | tail -1)"
   case "$out" in blocked) d_pass "a host-network container cannot reach the Mac" ;; REACHED) d_fail "a host-network container reached the Mac" ;; *) d_warn "container network test skipped (could not run a container)" ;; esac
   vm_delete "$vm"
