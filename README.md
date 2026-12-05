@@ -297,7 +297,8 @@ Measured on an Intel Mac with Lima 2.3.
 ## Status
 
 - Linux hosts are not supported yet.
-- The GitHub steps (token check, runner registration, queue polling) are covered by tests that fake the API. They have not yet been run against live GitHub.
+- Tested on real jobs: Trackstar has run live GitHub jobs (repository and organisation scope) on an Intel Mac and on an Apple Silicon Mac, backed by an offline test suite, shellcheck and CI.
+- The Rosetta switch is new and has not yet been run end to end on the maintainer's own Apple Silicon machine.
 
 ## Roadmap
 
