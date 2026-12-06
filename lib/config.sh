@@ -3,7 +3,7 @@
 
 TS_CONFIG_KEYS="SCOPE TARGET POLL_REPOS LABELS RUNNER_GROUP_ID CPUS MEMORY DISK CONCURRENCY \
 MAX_JOB_MINUTES REBUILD_DAYS POLL_SECONDS EXTRA_ALLOWED_CIDRS PRELOAD_IMAGES KEYCHAIN_SERVICE \
-VM_PREFIX ALLOW_PUBLIC_REPOS MIN_FREE_MEMORY_MB MAX_HOST_LOAD NOTIFY_URL WARM_SPARE REGISTRY_MIRRORS ROSETTA"
+VM_PREFIX ALLOW_PUBLIC_REPOS MIN_FREE_MEMORY_MB MAX_HOST_LOAD NOTIFY_URL WARM_SPARE REGISTRY_MIRRORS ROSETTA AUTO_CLEANUP MIN_FREE_DISK_GB"
 
 config_defaults() {
   SCOPE="repo"                 # repo | org
@@ -29,6 +29,8 @@ config_defaults() {
   WARM_SPARE="0"               # 1 = keep one booted clone ready to start jobs about 14 s sooner
   REGISTRY_MIRRORS=""          # https registry mirrors for the job Docker daemon, space separated
   ROSETTA="0"                  # 1 = run x86-64 programs and images in the VM (Apple Silicon only)
+  AUTO_CLEANUP="0"             # 1 = remove leftover job VMs and trim big logs about once an hour
+  MIN_FREE_DISK_GB="0"         # warn (log and alert) when free disk space falls under this many GiB (0 = off)
 }
 
 config_key_known() {
@@ -70,7 +72,7 @@ config_validate() {
     done
   fi
   local k
-  for k in RUNNER_GROUP_ID CONCURRENCY MAX_JOB_MINUTES REBUILD_DAYS POLL_SECONDS MIN_FREE_MEMORY_MB MAX_HOST_LOAD; do
+  for k in RUNNER_GROUP_ID CONCURRENCY MAX_JOB_MINUTES REBUILD_DAYS POLL_SECONDS MIN_FREE_MEMORY_MB MAX_HOST_LOAD MIN_FREE_DISK_GB; do
     config_is_uint "${!k}" || die "$k must be a whole number (got '${!k}')"
   done
   [ "$CPUS" = auto ] || config_is_uint "$CPUS" || die "CPUS must be a whole number or auto (got '$CPUS')"
@@ -78,6 +80,7 @@ config_validate() {
   case "$DISK" in [0-9]*GiB) ;; *) die "DISK must look like 30GiB (got '$DISK')" ;; esac
   case "$WARM_SPARE" in 0 | 1) ;; *) die "WARM_SPARE must be 0 or 1" ;; esac
   case "$ROSETTA" in 0 | 1) ;; *) die "ROSETTA must be 0 or 1" ;; esac
+  case "$AUTO_CLEANUP" in 0 | 1) ;; *) die "AUTO_CLEANUP must be 0 or 1" ;; esac
   [ "$CONCURRENCY" -ge 1 ] || die "CONCURRENCY must be at least 1"
   [ "$POLL_SECONDS" -ge 5 ] || die "POLL_SECONDS must be at least 5 (GitHub rate limits)"
   case "$LABELS" in *[!A-Za-z0-9._,-]*) die "LABELS may only contain letters, digits, '.', '_', '-' and commas" ;; esac

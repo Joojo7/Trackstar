@@ -8,6 +8,7 @@ All notable changes to Trackstar. Format: [Keep a Changelog](https://keepachange
 - README status now says Trackstar has run real GitHub jobs on Intel and Apple Silicon Macs (it previously said the live GitHub path was untested).
 
 ### Added
+- `auto-cleanup` feature (`trackstar enable auto-cleanup [GIB]`, settings `AUTO_CLEANUP` and `MIN_FREE_DISK_GB`): about once an hour the service removes job VMs left behind by a crash or reboot (only while no job is running, and never the warm spare), trims every log file to its last 5 MB, and warns in the log and by alert when free disk space falls under the level (default 20 GiB, one alert a day). Off by default.
 - Website: a features section in the site's own design (secure by default, easy to run, optional extras with their commands), a roadmap section, a Features link in the navigation and an updated project note. The old defaults section is folded into it.
 - `rosetta` feature (`trackstar enable rosetta`, setting `ROSETTA`): on Apple Silicon, turns on Lima's Rosetta support with binfmt, so x86-64 programs and `linux/amd64` images run in the job VM. Off by default; ignored on Intel Macs; stops with the install command if Rosetta is missing. `doctor` checks that Rosetta is registered and that an x86-64 image runs. Based on feedback from a user running Flutter and Android builds on Apple Silicon.
 

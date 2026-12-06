@@ -137,6 +137,7 @@ Everything here is **off by default**. Switch one on with a single command; no c
 | `auto-repos` | Organisation scope: serve every active repo, no list to maintain (up to 40) | `./trackstar enable auto-repos` |
 | `mirror` | Pull Docker images through a registry mirror | `./trackstar enable mirror https://mirror.example.com` |
 | `rosetta` | Apple Silicon only: run x86-64 programs and `linux/amd64` images in the job VM | `./trackstar enable rosetta` |
+| `auto-cleanup` | Once an hour, while no job runs: remove leftover job VMs and trim big logs; warn (and alert) when free disk space is low | `./trackstar enable auto-cleanup` (warning level: add a number of GiB, default 20) |
 
 Alerts go out once per day per problem. The webhook URL is treated as a secret and never put on a command line.
 

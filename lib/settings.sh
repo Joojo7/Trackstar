@@ -30,6 +30,8 @@ setting_help() { # one plain sentence per setting
     WARM_SPARE) echo "1 keeps one booted VM ready so jobs start about 14 s sooner" ;;
     REGISTRY_MIRRORS) echo "https Docker registry mirrors for jobs" ;;
     ROSETTA) echo "1 lets jobs run x86-64 programs and images (Apple Silicon only)" ;;
+    AUTO_CLEANUP) echo "1 removes leftover job VMs and trims big logs about once an hour" ;;
+    MIN_FREE_DISK_GB) echo "warn when free disk space is under this many GiB (0 = off)" ;;
     *) echo "" ;;
   esac
 }
@@ -95,7 +97,7 @@ snapshot_get() { printf '%s\n' "$SETTINGS_DEFAULTS" | awk -F= -v k="$1" '$1==k {
 
 # ---- Feature switches: plain names for the things people actually want -------------------------
 
-FEATURES="warm-spare load-guard alerts auto-repos auto-size mirror rosetta"
+FEATURES="warm-spare load-guard alerts auto-repos auto-size mirror rosetta auto-cleanup"
 
 feature_help() {
   case "$1" in
@@ -105,6 +107,7 @@ feature_help() {
     auto-repos) echo "org only: serve every active repo in the organisation" ;;
     auto-size) echo "size each job VM from this Mac's cores and RAM" ;;
     mirror) echo "use a Docker registry mirror for faster pulls: enable mirror <https-url>" ;;
+    auto-cleanup) echo "every hour: remove leftover job VMs, trim big logs, warn when disk space is low" ;;
     rosetta) echo "run x86-64 programs and images in the VM (Apple Silicon only; needs Rosetta installed)" ;;
   esac
 }
@@ -118,6 +121,7 @@ feature_is_on() {
     auto-size) [ "$CPUS" = auto ] && [ "$MEMORY" = auto ] ;;
     mirror) [ -n "$REGISTRY_MIRRORS" ] ;;
     rosetta) [ "$ROSETTA" = 1 ] ;;
+    auto-cleanup) [ "$AUTO_CLEANUP" = 1 ] ;;
   esac
 }
 
@@ -147,6 +151,7 @@ cmd_enable() {
       [ "$(host_arch)" = aarch64 ] || die "Rosetta is for Apple Silicon Macs. This Mac is Intel and already runs x86-64 programs natively."
       rosetta_installed || info "  Rosetta is not installed yet. Install it first: softwareupdate --install-rosetta --agree-to-license"
       config_set ROSETTA 1 ;;
+    auto-cleanup) config_set AUTO_CLEANUP 1; config_set MIN_FREE_DISK_GB "${2:-20}" ;;
     "") cmd_features; return ;;
     *) die "unknown feature '$f'. Try: $FEATURES" ;;
   esac
@@ -163,6 +168,7 @@ cmd_disable() {
     auto-size) config_set CPUS 4; config_set MEMORY 6GiB ;;
     mirror) config_set REGISTRY_MIRRORS "" ;;
     rosetta) config_set ROSETTA 0 ;;
+    auto-cleanup) config_set AUTO_CLEANUP 0; config_set MIN_FREE_DISK_GB 0 ;;
     *) die "unknown feature '${f}'. Try: $FEATURES" ;;
   esac
 }

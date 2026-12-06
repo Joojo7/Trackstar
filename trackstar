@@ -6,7 +6,7 @@ set -euo pipefail
 TS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export TS_ROOT
 
-for lib in common ui host notify config github guard safety vm install-lima service supervisor doctor commands settings; do
+for lib in common ui host notify config github guard safety vm install-lima service supervisor housekeeping doctor commands settings; do
   # shellcheck source=/dev/null
   . "$TS_ROOT/lib/$lib.sh"
 done

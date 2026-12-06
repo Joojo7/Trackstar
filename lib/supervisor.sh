@@ -132,7 +132,7 @@ config_reload() {
 }
 
 supervisor_run() {
-  local pids="" running queued failures=0 rc last_watch=0 now
+  local pids="" running queued failures=0 rc last_watch=0 last_housekeeping=0 now
   ensure_dirs
   vm_sweep_orphans
   rm -f "$(spare_file)" "$(spare_building_file)"
@@ -153,6 +153,7 @@ supervisor_run() {
     fi
     now="$(date +%s)"
     if [ $((now - last_watch)) -ge 3600 ]; then last_watch="$now"; token_expiry_watch; fi
+    if [ $((now - last_housekeeping)) -ge "$HOUSEKEEPING_EVERY_SECONDS" ]; then last_housekeeping="$now"; housekeeping_run "$running"; fi
     rc=0
     queued="$(queued_job_count)" || rc=$?
     if [ "$rc" -ne 0 ]; then

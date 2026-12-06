@@ -260,3 +260,66 @@ setup() { load_libs; mkdir -p "$TS_STATE_DIR"; TARGET=acme; SCOPE=org; POLL_REPO
   run doctor_capabilities fake_ok
   [[ "$output" != *"Rosetta"* ]]
 }
+
+# ---- auto-cleanup (housekeeping)
+@test "auto-cleanup is off by default and the switch sets both settings" {
+  [ "$AUTO_CLEANUP" = 0 ]; [ "$MIN_FREE_DISK_GB" = 0 ]
+  ! feature_is_on auto-cleanup
+  config_write; load_config() { :; }
+  cmd_enable auto-cleanup >/dev/null
+  [ "$AUTO_CLEANUP" = 1 ]; [ "$MIN_FREE_DISK_GB" = 20 ]
+  feature_is_on auto-cleanup
+  cmd_disable auto-cleanup >/dev/null
+  [ "$AUTO_CLEANUP" = 0 ]; [ "$MIN_FREE_DISK_GB" = 0 ]
+}
+
+@test "config rejects a bad AUTO_CLEANUP or MIN_FREE_DISK_GB" {
+  AUTO_CLEANUP=2; run config_validate; [ "$status" -ne 0 ]
+  AUTO_CLEANUP=0; MIN_FREE_DISK_GB=lots; run config_validate; [ "$status" -ne 0 ]
+}
+
+@test "housekeeping removes leftover job VMs but keeps the warm spare" {
+  mkdir -p "$TS_STATE_DIR"; echo trackstar-job-spare-1 >"$(spare_file)"
+  vm_list_jobs() { printf '%s\n' trackstar-job-1 trackstar-job-spare-1 trackstar-job-2; }
+  vm_delete() { echo "$1" >>"$BATS_TEST_TMPDIR/deleted"; }
+  housekeeping_vms >/dev/null
+  [ "$(sort "$BATS_TEST_TMPDIR/deleted" | tr '\n' ' ')" = "trackstar-job-1 trackstar-job-2 " ]
+}
+
+@test "housekeeping does nothing to VMs while a spare is being built" {
+  mkdir -p "$TS_STATE_DIR"; echo 1 >"$(spare_building_file)"
+  vm_list_jobs() { echo trackstar-job-1; }
+  vm_delete() { echo "$1" >"$BATS_TEST_TMPDIR/deleted"; }
+  housekeeping_vms
+  [ ! -e "$BATS_TEST_TMPDIR/deleted" ]
+}
+
+@test "housekeeping_run leaves VMs alone while a job runs, and everything alone when off" {
+  vm_list_jobs() { echo trackstar-job-1; }
+  vm_delete() { echo "$1" >"$BATS_TEST_TMPDIR/deleted"; }
+  AUTO_CLEANUP=0; housekeeping_run 0; [ ! -e "$BATS_TEST_TMPDIR/deleted" ]
+  AUTO_CLEANUP=1; housekeeping_run 1 >/dev/null; [ ! -e "$BATS_TEST_TMPDIR/deleted" ]
+  housekeeping_run 0 >/dev/null; [ -e "$BATS_TEST_TMPDIR/deleted" ]
+}
+
+@test "housekeeping trims an oversized log to its tail and leaves other files alone" {
+  mkdir -p "$TS_LOG_DIR"; LOG_KEEP_BYTES=1000
+  head -c 5000 /dev/zero | tr '\0' a >"$TS_LOG_DIR/runner.log.1"; echo END >>"$TS_LOG_DIR/runner.log.1"
+  echo keep >"$TS_LOG_DIR/notes.txt"; head -c 5000 /dev/zero >"$TS_LOG_DIR/data.bin"
+  housekeeping_logs >/dev/null
+  [ "$(wc -c <"$TS_LOG_DIR/runner.log.1" | tr -d ' ')" -le 1000 ]
+  tail -n1 "$TS_LOG_DIR/runner.log.1" | grep -q END
+  [ "$(wc -c <"$TS_LOG_DIR/data.bin" | tr -d ' ')" = 5000 ]
+}
+
+@test "the low-disk warning fires under the level, once, and clears when space returns" {
+  mkdir -p "$TS_STATE_DIR"; MIN_FREE_DISK_GB=20; NOTIFY_URL="https://example.invalid/hook"
+  notify() { echo "$1" >>"$BATS_TEST_TMPDIR/alerts"; }
+  TRACKSTAR_FREE_DISK_GB=5 housekeeping_disk_watch >/dev/null
+  TRACKSTAR_FREE_DISK_GB=5 housekeeping_disk_watch >/dev/null
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts" | tr -d ' ')" = 1 ]
+  TRACKSTAR_FREE_DISK_GB=50 housekeeping_disk_watch
+  TRACKSTAR_FREE_DISK_GB=5 housekeeping_disk_watch >/dev/null
+  [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts" | tr -d ' ')" = 2 ]
+  MIN_FREE_DISK_GB=0; TRACKSTAR_FREE_DISK_GB=1 housekeeping_disk_watch; [ "$(wc -l <"$BATS_TEST_TMPDIR/alerts" | tr -d ' ')" = 2 ]
+}

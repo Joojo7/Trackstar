@@ -8,7 +8,7 @@ load_libs() {
   export TRACKSTAR_LOG_DIR="$BATS_TEST_TMPDIR/logs"
   export TS_ROOT="$ROOT"
   local lib
-  for lib in common ui host notify config github guard safety vm install-lima service supervisor doctor commands settings; do
+  for lib in common ui host notify config github guard safety vm install-lima service supervisor housekeeping doctor commands settings; do
     # shellcheck source=/dev/null
     . "$ROOT/lib/$lib.sh"
   done
